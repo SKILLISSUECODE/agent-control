@@ -4,6 +4,8 @@
 
 **[Descargar para Windows x64 ↓](https://github.com/SKILLISSUECODE/agent-control/releases/download/v1.0.0/Agent-Control-Windows-x64-v1.0.0.zip)** &nbsp; · &nbsp; [Ver la versión](https://github.com/SKILLISSUECODE/agent-control/releases/tag/v1.0.0) &nbsp; · &nbsp; [Comprobar el archivo](./SHA256SUMS.txt)
 
+**[Leer el manual ilustrado · 20 páginas](./Manual-Agent-Control-ES.pdf)** &nbsp; · &nbsp; [Descargar PDF](https://raw.githubusercontent.com/SKILLISSUECODE/agent-control/main/Manual-Agent-Control-ES.pdf) &nbsp; · &nbsp; [Ver las 10 capturas](#guía-visual)
+
 **v1.0.0** &nbsp; / &nbsp; Gratuito &nbsp; / &nbsp; En español &nbsp; / &nbsp; Sin instalar Python
 
 </div>
@@ -20,12 +22,32 @@ Agent Control permite preparar ese reparto en tu PC, revisar el prompt antes de 
 
 1. **Descarga el [ZIP de la aplicación](https://github.com/SKILLISSUECODE/agent-control/releases/download/v1.0.0/Agent-Control-Windows-x64-v1.0.0.zip)** y extráelo entero en una carpeta local. El ZIP que GitHub llama *Source code* solo contiene la documentación del repositorio.
 2. Lee `LEEME.txt` y los avisos de `Licencias`. Abre **Agent Control.exe** con la carpeta `_internal` a su lado. La ventana usa Microsoft Edge con un perfil propio.
-3. En **Equipo**, pulsa **Usar ejemplo**. Verás el proyecto ficticio Estudio Contraluz y tres especialistas seleccionados.
+3. En **Equipo**, pulsa **Usar ejemplo**. Verás el proyecto ficticio Estudio Contraluz y tres especialistas seleccionados. La primera captura muestra una versión abreviada del encargo.
 4. Abre **Ver prompt**. Puedes copiarlo o descargarlo como TXT. Hasta aquí no se ha enviado ninguna tarea a Codex ni se ha cambiado su configuración.
 
 > **Aplicación independiente de SKILL ISSUE.** Esta descarga incluye el panel de Windows, no una cuenta, un modelo de IA ni el curso de pago. No es un producto oficial de OpenAI.
 
+## Manual de usuario
+
+El **[manual en español](./Manual-Agent-Control-ES.pdf)** sigue un encargo de principio a fin. Descarga el PDF para usar el índice interactivo y pulsa las capturas para ampliarlas.
+
+| Si quieres… | Páginas |
+| --- | :---: |
+| Instalar el panel, preparar tu primer prompt y guardar un equipo | 3–7 |
+| Llevar el contexto a otro chat, limitar sesiones y exportar informes | 8–11 |
+| Entender modelos, agentes, tokens, ventana de contexto y compactación | 12–14 |
+| Comparar ajustes de Codex, previsualizar y deshacer cambios | 15–17 |
+| Saber qué datos salen del PC, resolver fallos y comprobar el resultado | 18–20 |
+
 ## Guía visual
+
+Pulsa cada imagen para verla a tamaño completo. Las capturas usan datos ficticios.
+
+| Reparto de tareas | Sesiones y presupuesto |
+| :--- | :--- |
+| [![Auditar webs destaca las responsabilidades de cada área](./reparto.jpg)](./reparto.jpg) | [![Plan de cuatro sesiones y umbral de 40K tokens](./presupuesto.jpg)](./presupuesto.jpg) |
+| **Selección de contexto** | **Vista previa de ajustes** |
+| [![Revisar las notas de un proyecto antes de añadirlas al encargo](./contexto.jpg)](./contexto.jpg) | [![Comparar el valor anterior y el propuesto antes de guardar en Codex](./vista-previa.jpg)](./vista-previa.jpg) |
 
 ### 01 / Equipo y revisión
 
@@ -74,6 +96,10 @@ La vista **Organización** ilustra cómo repartir responsabilidades entre nueve 
 [![Organigrama ilustrativo con desarrollo, negocio, auditoría y revisión cruzada](./organizacion.jpg)](./organizacion.jpg)
 
 Con un cliente local de Codex compatible, una sesión iniciada, conexión y cuota, **Revisar ejecución** permite comprobar el plan antes de confirmarlo. En **Actividad** puedes seguir la tanda, detenerla y descargar el informe en Markdown. Exporta el resultado antes de cerrar o iniciar una tanda nueva.
+
+[![Monitor de Actividad antes de iniciar la primera sesión, sin cliente conectado](./actividad.jpg)](./actividad.jpg)
+
+La captura de **Actividad** muestra el estado inicial sin cliente conectado. Preparar un prompt no crea informes ni consume cuota de Codex.
 
 ## Datos y requisitos
 
