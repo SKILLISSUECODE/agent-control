@@ -1,1 +1,4 @@
+dae75c3ac48bfc2f24534039260bb8c36472ff7f69c1470396b085b06e526504  Agent-Control-Windows-x64-v1.1.0.zip
+4e0a5b65b7ec72189d940fa9cf2d6a4c7a3fe7bf84f2234bb7090a6ad5677715  Manual-Agent-Control-ES.pdf
+e4e5267ba910e2d62f3cf40a8c4b1ef34cbf4ee322e2eb83f8d91a55488aaec5  GUIA-1.1.md
 11f7964013992cb110a85035eb4bdd29fc1a2c3870f2c1099dc18b0ceadf881e  Agent-Control-Windows-x64-v1.0.0.zip
