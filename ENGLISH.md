@@ -2,29 +2,28 @@
 
 [Español](./README.md) · **English** &nbsp; | &nbsp; Windows x64 · Free · English / Spanish interface
 
-## How many agents actually worked at the same time?
+## Agent Control for Codex
 
-Five subagents can contribute to one task without ever running together. **Agent Control** helps you distinguish the number of branches found in a log, the peak overlap between them and the limit saved in Codex.
+An **AI agent** uses a model to decide the next step toward a goal, request authorized operations and review the results. **Agent Control** is the local SKILL ISSUE panel for preparing briefs, inspecting logs and configuring the Codex client. It is not the agent that performs the task.
 
 **[Download Agent Control 1.2.0 for Windows x64](https://github.com/SKILLISSUECODE/agent-control/releases/download/v1.2.0/Agent-Control-Windows-x64-v1.2.0.zip)** · [Release and files](https://github.com/SKILLISSUECODE/agent-control/releases/tag/v1.2.0) · [SHA-256](./SHA256SUMS.txt)
 
 | Documentation | English | Español |
 |:---|:---|:---|
-| Step-by-step guide | [Read on GitHub](./GUIDE-1.2.md) | [Leer en GitHub](./GUIA-1.2.md) |
-| Illustrated manual · 18 pages | [Open PDF](./Manual-Agent-Control-1.2-EN.pdf) | [Abrir PDF](./Manual-Agent-Control-1.2-ES.pdf) |
+| Online manual | [Read on GitHub](./GUIDE-1.2.md) | [Leer en GitHub](./GUIA-1.2.md) |
+| Instruction manual · 20 pages | [Open PDF](./Manual-Agent-Control-1.2-EN.pdf) | [Abrir PDF](./Manual-Agent-Control-1.2-ES.pdf) |
 
 [![Monitor demo: 5 branches, 2 working, 1 waiting, 2 finished and a peak of 4](./monitor-en.jpg)](./monitor-en.jpg)
 
 *Free edition with fictional data. The lead agent does not count towards the number of subagent slots.*
 
-## Start without an account or AI usage
+## Installation and reference
 
-1. **Download the Windows ZIP** above. GitHub's automatic “Source code” archives do not include the Windows app. Verify the [SHA-256](./SHA256SUMS.txt) before running.
+1. **Download the Windows ZIP** and compare it with the current [SHA-256](./SHA256SUMS.txt). GitHub’s automatic “Source code” archives do not include the executable.
 2. **Extract all files** into a new folder. Read `README.txt` and the notices in `Licencias`. Keep `Agent Control.exe` next to `_internal`. Microsoft Edge is required; Python is bundled.
-3. **Choose EN** in the header. Open **Monitor → Workload → Try demo**. Select a branch for its status. **View guide** explains each screen in three steps.
-4. Switch to **Continuity**, then **Model & usage**. Compare the same sample from different angles. **Clear** removes the reading, not the original file.
+3. **Choose EN** in the header. In Monitor, **View guide** describes the current controls. The [instruction manual](./GUIDE-1.2.md) defines agents, subagents and models, indexes the sections and describes the effect of each setting.
 
-Upgrading from 1.1? Export your report and important notes first, close the previous app and extract the new ZIP separately. Both versions use the same local port and data locations. If you have 1.0, [read the migration notes](./GUIDE-1.2.md) before retiring your old copy.
+If you use 1.1, export important data and close it before starting 1.2. Both versions use the same local port and data locations. For earlier versions, see Updating in the manual.
 
 ## Six Monitor views
 
@@ -37,7 +36,7 @@ Upgrading from 1.1? Export your report and important notes first, close the prev
 | **Manual limit** | Simulate, verify or review a real return to four slots. Saving requires confirmation. Quota resets never change your setting. |
 | **Simulator** | Two sets of 16 tasks and 32 even limits from 2 to 64. Durations are assigned, not measured. No agents are launched. |
 
-| What changed at compaction? | How much input was cached? |
+| Context continuity | Input and cache |
 |:---:|:---:|
 | [![Comparing two inputs in the demo](./continuity-en.jpg)](./continuity-en.jpg) | [![Profile, client request and input cache in the demo](./model-en.jpg)](./model-en.jpg) |
 
@@ -45,15 +44,15 @@ Upgrading from 1.1? Export your report and important notes first, close the prev
 
 The separate **Context** inspector reads a single JSONL and can compare 12 event types with a `hooks.json` file. It does not install those hooks. Optional file monitoring checks for changes every 15 seconds while the selected view is visible, where supported.
 
-## Are more slots always faster?
+## Concurrency and dependencies
 
-Compare **8** with **16** in the simulator. *Deliver an app* stays at 28 minutes because of dependencies. *16 independent reviews* drops from 19 to 10 minutes. These are **simulated outcomes**, not Codex performance promises.
+A queued task can start as soon as a slot is free. A task blocked by a dependency needs the result of another task first. The simulator lets you compare the two states without changing the Codex profile.
 
 [![Simulated delivery timeline, dependencies and task inspector](./simulator-en.jpg)](./simulator-en.jpg)
 
 ## Preparing a task and running it are separate actions
 
-- **Team → Use example → View prompt:** prepare and download instructions locally. If you choose to run them, you can select up to eight text specialists and an optional final review. **Organization** illustrates nine project roles; it does not list active agents.
+- **Team → View prompt:** prepare and download instructions locally. If you choose to run them, you can select up to eight text specialists and an optional final review. **Organization** illustrates nine project roles; it does not list active agents.
 - **Projects → Prepare context:** choose relevant notes, export them or add them to your brief. They are not inserted into future conversations automatically.
 - **Activity:** inspect and download your latest Team report. A run requires a compatible, signed-in Codex client, internet access and quota. Confirming sends your project name and prepared text to Codex. The review also receives the reports. Each plan confirmation is single-use.
 - **Settings:** preview drafts before saving. Codex settings are shared across projects in your Windows account. Changing the context window or concurrency limit does not unlock models, slots or quota.

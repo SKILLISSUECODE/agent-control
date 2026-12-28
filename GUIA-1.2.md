@@ -1,165 +1,541 @@
-# SKILL ISSUE · Agent Control 1.2.0
+# Agent Control 1.2.0 · Manual de instrucciones
 
-Guía de la edición gratuita para Windows x64 · [English guide](./GUIDE-1.2.md) · [Descarga oficial en GitHub](https://github.com/SKILLISSUECODE/agent-control/releases/tag/v1.2.0)
+Referencia de los conceptos, las funciones y los controles de la edición gratuita para Windows x64.
 
-**¿Cuándo compensa repartir una tarea entre más agentes?** Puedes probarlo en **Monitor → Simulador** sin cuenta, sin gastar cuota y sin abrir ninguna conversación privada. Si prefieres empezar con una tarea propia, ve a **Equipo**: puedes revisar y descargar las instrucciones antes de decidir si las envías a Codex.
+[English](./GUIDE-1.2.md) · [Manual PDF](https://github.com/SKILLISSUECODE/agent-control/releases/download/v1.2.0/Manual-Agent-Control-1.2-ES.pdf) · [Descarga oficial](https://github.com/SKILLISSUECODE/agent-control/releases/tag/v1.2.0)
 
-Esta aplicación independiente de SKILL ISSUE no es un producto oficial de OpenAI. La descarga incluye el panel gratuito para Codex, no el cliente de Codex, una cuenta, modelos, créditos, otros paneles ni el curso de pago. No necesitas solicitar acceso a una comunidad para usar los ejemplos.
+## Índice
 
-## 1. Descargar, verificar y abrir
+1. [Agente de IA](#ac-01)
+2. [Agent Control y Codex](#ac-02)
+3. [Instalación e inicio](#ac-03)
+4. [Equipo y organización](#ac-04)
+5. [Proyectos y notas](#ac-05)
+6. [Contexto y tokens](#ac-06)
+7. [Eventos y hooks](#ac-07)
+8. [Monitor: lectura de registros](#ac-08)
+9. [Reparto](#ac-09)
+10. [Continuidad](#ac-10)
+11. [Modelo y uso](#ac-11)
+12. [Equipo y disco](#ac-12)
+13. [Límite manual](#ac-13)
+14. [Simulador](#ac-14)
+15. [Ejecución y actividad](#ac-15)
+16. [Ajustes de concurrencia](#ac-16)
+17. [Modelos y ventana global](#ac-17)
+18. [Datos y resolución de fallos](#ac-18)
 
-1. En la publicación **v1.2.0**, descarga `Agent-Control-Windows-x64-v1.2.0.zip`. Los archivos *Source code* de GitHub no contienen la aplicación de Windows.
-2. Localiza en `SHA256SUMS.txt` la línea de ese ZIP. Abre PowerShell en la carpeta de descarga y ejecuta:
+<a id="ac-01"></a>
 
-   ```powershell
-   (Get-FileHash -LiteralPath '.\Agent-Control-Windows-x64-v1.2.0.zip' -Algorithm SHA256).Hash
-   ```
+## 01. Agente de IA
 
-3. Compara los 64 caracteres de la huella, sin distinguir mayúsculas de minúsculas. Si no coincide, **no ejecutes el archivo**. La coincidencia sirve para comparar archivos, no garantiza por sí sola la identidad del editor. El ejecutable no lleva firma digital. Mantén activas las protecciones de Windows.
-4. Usa **Extraer todo** en una carpeta nueva. No abras la aplicación dentro del ZIP. Lee `LEEME.txt` y los términos de `Licencias`, incluidas las condiciones adicionales de Microsoft en `Python-3.14.8.txt`. Si no aceptas esas condiciones, no uses el paquete.
-5. Abre `Agent Control.exe` con `_internal` y `Licencias` a su lado. No necesitas instalar Python. El panel utiliza Microsoft Edge con un perfil propio y escucha por defecto en `127.0.0.1:8792`.
-6. Elige **ES** o **EN** en la cabecera antes de escribir. Al cambiar de idioma se recarga el panel y puedes perder textos sin guardar.
+Un agente de IA es un sistema que usa un modelo para decidir qué pasos seguir hasta cumplir un objetivo. Puede solicitar acciones, observar sus resultados y ajustar el siguiente paso.
 
-**Si actualizas desde la 1.1**, descarga primero el informe de Actividad, exporta las notas importantes y cierra esa versión. La 1.2 conserva las rutas de proyectos, perfil y deshacer, y el mismo puerto. No copies la carpeta `_internal` antigua sobre la nueva.
+**Objetivo → Decisión → Acción autorizada → Resultado**
 
-**Si vienes de la 1.0**, conserva esa copia para consultar tus datos. En **Proyectos**, selecciona las notas y usa **Preparar contexto → Descargar .md**. La edición gratuita 1.2 no importa automáticamente las notas ni los equipos de la 1.0. El Markdown conserva el texto, no restaura la base de datos. Para deshacer cambios de la 1.0, utiliza aquella versión. Ambas pueden modificar la misma configuración de Codex.
+### 01.1 Modelo de lenguaje
 
-## 2. Primera práctica: comparar dos repartos
+Es el componente que procesa las instrucciones y el contexto disponible. Genera texto o propone una acción. El modelo por sí solo no tiene acceso al equipo, a las cuentas ni a los archivos.
 
-1. Abre **Monitor → Reparto → Probar ejemplo**. El ejemplo ficticio tiene cinco ramas, pero el pico simultáneo es de cuatro. Pasa a **Continuidad** y compara las barras: 106.000 tokens de entrada antes de la compactación y 28.400 después. Ningún agente se ha iniciado.
-2. En **Simulador**, elige **Entregar una aplicación**. Prueba los botones **4**, **8** y **16**. Pulsa **Ir al pico** y selecciona una tarea para averiguar de qué otras depende.
-3. Cambia a **16 revisiones independientes** y repite. El selector ofrece **32 límites pares, de 2 a 64**. Compara el tiempo total y el pico de tareas simultáneas:
+### 01.2 Entorno de ejecución
 
-| Plazas simuladas | Entregar una aplicación | 16 revisiones independientes |
-| --- | --- | --- |
-| 4 | 30 min · pico 4 | 33 min · pico 4 |
-| 8 | 28 min · pico 7 | 19 min · pico 8 |
-| 16 | 28 min · pico 7 | 10 min · pico 16 |
-| 64 | 28 min · pico 7 | 10 min · pico 16 |
+Es el programa que envía la entrada al modelo, interpreta la respuesta y comprueba los permisos. Solo ejecuta una acción si dispone de la herramienta necesaria y la operación está autorizada.
 
-**Qué comprobar:** en la aplicación, pasar de 8 a 16 no acorta el trabajo. Una tarea que espera el resultado de otra no puede empezar por mucho espacio que quede. Las revisiones sí pueden empezar juntas, pero con 16 ya caben todas. Los minutos son ficticios: no predicen el rendimiento de tu PC, el coste ni la calidad de Codex.
+### 01.3 Herramientas
 
-Puedes terminar aquí. Vuelve a **Reparto → Limpiar** para retirar la muestra. Simular un límite no lo guarda en Codex.
+Son funciones que el entorno pone a disposición del agente. Devuelven datos, un resultado o un error. La capacidad de proponer una acción y el permiso para realizarla son cosas distintas.
 
-## 3. Monitor: elegir la vista y leer tus registros
+### 01.4 Ciclo de trabajo
 
-En cada una de las seis vistas, **Guía de esta vista** abre tres pasos específicos en el idioma seleccionado. Puedes consultarlos antes de elegir un archivo. El ejemplo y el simulador no abren registros personales.
+El entorno incorpora el resultado al contexto, la información que el modelo recibe en el siguiente paso. El agente puede continuar, corregir un fallo, pedir información o terminar. Una respuesta final no garantiza que una operación externa haya tenido éxito.
 
-| Vista | Qué puedes comprobar |
-| --- | --- |
-| **Reparto** | Qué ramas de trabajo aparecen en la muestra y qué señales hay sobre su estado. Si falta el final de una rama, no des por hecho que sigue activa. |
-| **Continuidad** | Cómo varió la entrada alrededor de una marca de compactación. Compara las barras de antes y después; la estimación, si existe, es una referencia aparte. |
-| **Modelo y uso** | El modelo y los tokens de entrada, salida y caché que consten en el registro. La caché forma parte de la entrada: no la sumes dos veces. Una lectura incompleta no es un saldo de cuenta. |
-| **Equipo y disco** | Mediciones locales de Windows que solicites en tu PC. Reflejan el uso del sistema, no el consumo atribuible a cada agente. No se envían a Codex. |
-| **Límite manual** | El límite configurado para los subagentes de un chat, no cuántos están trabajando. Volver a 4 requiere revisar y confirmar un cambio real. Para otro valor usa **Ajustes**. |
-| **Simulador** | Cómo influyen las dependencias y las plazas disponibles en dos casos ficticios, independientemente de los registros que abras. |
+> **Diferencia esencial.** El modelo genera una respuesta. El agente usa esa respuesta para decidir si debe actuar, comprobar el resultado o terminar.
 
-### Leer una vez o seguir un archivo
 
-1. En el Explorador de archivos, abre `%USERPROFILE%\.codex\sessions`. Si definiste `CODEX_HOME`, busca `sessions` dentro de esa carpeta. Entra en el año, mes y día de la conversación. Usa archivos `.jsonl` sin comprimir.
-2. En **Monitor → Reparto → Abrir registros**, selecciona un único registro principal con cabecera `session_meta` y, si quieres incluir subagentes, hasta 64 registros hijos en la misma selección. El lector comprueba las cabeceras y la relación de cada rama con el turno del principal. No basta con compartir fecha o carpeta. Si una rama depende de otra, incluye también la intermedia. Evita copias duplicadas.
-3. Cambia entre **Reparto**, **Continuidad** y **Modelo y uso** para contrastar la misma muestra. Además de comprobar la cabecera, el lector analiza como máximo los últimos **16 MiB del principal** y **512 KiB por hijo**. Un evento antiguo puede quedar fuera. Si no se puede comprobar la relación de un hijo, su actividad no se suma al grupo.
-4. Para seguir un único archivo principal, usa **Monitorizar archivo** si aparece. Elige el archivo y deja visible una de esas tres vistas. Se vuelve a leer cada **15 segundos**. Al pasar a otra vista del Monitor se detiene el seguimiento. Si la opción no está disponible, vuelve a abrir el registro para actualizarlo.
-5. **Detener monitor** conserva la última lectura. **Limpiar** o salir de Monitor retira la muestra del registro sin borrar el original. Detener la lectura no detiene la conversación. Monitor no permite dirigir, iniciar ni cancelar chats.
+<a id="ac-02"></a>
 
-Para compartir pantalla, utiliza de preferencia el ejemplo ficticio. **Modo grabación** reduce la información visible en Monitor; no graba un vídeo ni protege otras pestañas, ventanas o el selector de archivos. Revisa lo que se ve antes de compartir.
+## 02. Agent Control y Codex
 
-### Interpretar los resultados
+Codex es el agente de programación de OpenAI. Su cliente permite iniciar sesiones. Agent Control es el panel local de SKILL ISSUE para preparar encargos, consultar registros y configurar el cliente. No es el agente ni el modelo.
 
-- **Reparto:** el pico cuenta tareas que coincidieron en el tiempo. Cuatro ramas terminadas una detrás de otra no equivalen a cuatro simultáneas. Selecciona una rama para consultar su última señal. Una espera no demuestra que esa rama haya fallado.
-- **Modelo y uso:** distingue el perfil guardado, los ajustes del hilo, la solicitud del cliente y lo que declara el servidor. Si el servidor no identifica el modelo, déjalo sin confirmar. Ni el perfil elegido ni la rapidez de la respuesta lo demuestran. En la última solicitud ficticia, los 31.220 tokens en caché ya están incluidos en los 45.330 de entrada. La salida es de 356 tokens.
-- **Equipo y disco:** con la primera lectura en pantalla, pulsa **Marcar inicio**, espera al menos 2 segundos, pulsa **Actualizar** y luego **Marcar fin**. La media de CPU requiere dos muestras. Puedes contrastar la RAM disponible y el espacio libre. **Cada 15 s** activa o desactiva el muestreo mientras esta vista esté visible. El panel conserva hasta 48 muestras en memoria mientras se ejecuta. Son datos del PC real, incluso si antes has probado un registro ficticio.
+**Petición → Agente principal → Subagentes → Integración**
 
-## 4. Contexto: comprobar una compactación concreta
+### 02.1 Agente principal
 
-Cuando Codex resume parte del historial para continuar, puede quedar una marca de compactación en el registro. **Contexto** permite examinar un solo archivo con más detalle. Su selección es independiente de Monitor.
+Recibe la petición del usuario, conserva el objetivo y determina si necesita delegar. Integra los resultados y responde. Puede completar el encargo sin abrir subagentes.
 
-1. Pulsa **Probar ejemplo** o **Abrir JSONL**. En **Última entrada**, compara la entrada de una petición con la ventana indicada por el registro. En el ejemplo, 68.400 de 120.000 tokens son el **57 %**. El margen teórico no es cuota disponible.
-2. En **Compactaciones**, elige una marca. El ejemplo muestra **106.000 antes**, **32.000 de estimación** y **28.400 después**. La variación es 28.400 − 106.000 = **−77.600 tokens**. Se compara la última entrada anterior con la primera medición distinta posterior, no con la estimación.
-3. Si falta una cifra, un guion no significa cero. Una bajada sin marca explícita no demuestra una compactación, y la variación no mide información perdida ni ahorro real. Para comprobar si se conservó una decisión, busca su efecto en el resultado.
+### 02.2 Subagente y rama
 
-También aquí se leen hasta los últimos **16 MiB**. Si está disponible, **Monitorizar archivo** comprueba cambios cada 15 segundos con la vista visible. **Detener monitor** conserva la última lectura; **Limpiar** o salir de Contexto la retira.
+Un subagente es un agente al que el principal delega una parte de la tarea. Su rama mantiene un contexto de trabajo propio. Recibe lo que el sistema le transfiere; no comparte automáticamente cada cambio del hilo principal.
 
-**Eventos de Codex** es opcional. Con el registro abierto, pulsa **Revisar hooks.json** y elige tu archivo de hasta **512 KiB** para comparar 12 tipos de evento. «Declarado» indica una entrada en el archivo, no un permiso. Una señal en el registro tampoco demuestra que la acción terminara bien. El inspector no instala, autoriza ni ejecuta esos hooks.
+### 02.3 Orquestación
 
-## 5. Equipo: explicar qué quieres sin enviar nada
+Es la coordinación del trabajo: dividirlo, resolver dependencias, recoger resultados y comprobar la entrega. Es una función, no el nombre de otro modelo. La información vuelve mediante mensajes o resultados compartidos.
 
-Abre **Equipo → Usar ejemplo**. El caso ficticio de Estudio Contraluz selecciona Ventas, Contenido y Calidad. Pulsa **Ver prompt → Descargar TXT** y abre el texto. Comprueba que distingue diez plazas en total de las plazas que siguen libres. No necesitas una cuenta para preparar, copiar o descargar el prompt.
+### 02.4 Perfil y sesión
 
-Para un encargo propio, escribe en **Objetivo y contexto** como hablarías con un compañero. Explica qué necesitas, qué datos son fiables, qué no debe hacer y cómo comprobarás el resultado. No hay un formulario obligatorio. Por ejemplo:
+Un perfil define una especialidad y sus instrucciones. Una sesión es una instancia de trabajo con su propio estado. Tener perfiles disponibles o configurar un límite de concurrencia no significa que estén trabajando.
 
-> Revisa estas instrucciones para alguien que abre la aplicación por primera vez. Usa solo el texto que te doy. Devuélveme los pasos en orden, marca el primero que no se pueda completar y explica qué dato falta. No inventes botones ni des por hecha la instalación.
+> **Dos sistemas distintos.** Equipo ejecuta sesiones independientes de análisis de texto. Monitor lee registros de Codex; no dirige las ramas de un chat abierto.
 
-Si luego detectas un error, puedes corregirlo con una frase: «La persona ya descargó el ZIP. Empieza por verificarlo y conserva el resto de los pasos». Antes de volver a ejecutar, incorpora esa corrección al encargo: las sesiones de Equipo son independientes.
 
-- **Añadir texto** incorpora el contenido de un TXT, Markdown, CSV o JSON de hasta 32 KB. El encargo completo admite 8.000 caracteres. El nombre del proyecto es una etiqueta, no una carpeta que los agentes van a abrir.
-- **Sugerir** propone perfiles a partir del objetivo. De los ocho disponibles, elige solo los que aporten una revisión distinta. **Guardar equipo** conserva en el perfil local la selección, modelos, límites y revisión, no el encargo. Recupéralo en **Mis equipos**.
-- **Organización** es un mapa ilustrativo de nueve especialidades de proyecto. Prueba **Auditar webs** y selecciona un perfil para ver su función. Consultarlo no instala agentes ni ejecuta tareas. Los ocho perfiles de Equipo analizan texto; no editan tus carpetas ni publican cambios.
+<a id="ac-03"></a>
 
-## 6. Proyectos: llevar una decisión al siguiente encargo
+## 03. Instalación e inicio
 
-1. Crea o abre un proyecto. Guarda dos entradas separadas: **Conocimiento** → «Capacidad: diez sesiones» y **Siguiente paso** → «Consultar la agenda para confirmar disponibilidad». La fuente es una referencia de texto opcional.
-2. Si eliges **Decisión**, la propuesta queda pendiente. Solo tras **Aprobar decisión → Confirmar aprobación** podrás seleccionarla. Para usar una entrada archivada, recupérala primero.
-3. Marca las entradas activas que necesites y pulsa **Preparar contexto**. Revisa el texto. Puedes **Copiar**, **Descargar .md** o **Añadir al encargo**. Esta última opción lleva la selección a Equipo sin iniciar una sesión.
-4. Comprueba que el encargo corresponde al mismo proyecto y que no repite información. Si el panel rechaza la selección por el nombre, por duplicado o por longitud, revisa el texto existente antes de añadir más.
+La edición Free 1.2.0 funciona en Windows x64. Utiliza Microsoft Edge con un perfil independiente y un servidor local. Incluye Python, pero no el cliente de Codex, una cuenta ni créditos.
 
-Las notas no se incorporan automáticamente a otras conversaciones. Para retomar una tarea en otro chat, comparte solo el extracto revisado.
+### 03.1 Descarga de Windows
 
-## 7. Ejecutar el equipo y recuperar informes
+En la publicación de GitHub, descarga Agent-Control-Windows-x64-v1.2.0.zip. Los archivos automáticos «Source code» no contienen el ejecutable. El enlace del pie abre la publicación oficial del proyecto.
 
-La confirmación de un plan se usa una sola vez y caduca a los cinco minutos. Si caduca, vuelve a revisar la ejecución. Si se interrumpió la conexión al confirmar, comprueba primero **Actividad** para no iniciar una segunda tanda por error.
+### 03.2 Verificación del archivo
 
-Este paso es opcional. Necesitas un cliente local compatible (`codex.exe` en `PATH` o en la instalación local de Codex), sesión iniciada, conexión y cuota disponible. Vuelve a abrir Agent Control después de configurar el cliente.
+En PowerShell, usa Get-FileHash con el ZIP y el algoritmo SHA256. Compara los 64 caracteres del resultado con la línea del ZIP en SHA256SUMS.txt. Si difieren, no ejecutes el archivo. El ejecutable no lleva firma digital.
 
-| Control en Equipo | Qué limita |
-| --- | --- |
-| **Sesiones en paralelo** | De 1 a 8 a la vez, sin superar el número de especialistas elegidos. |
-| **Revisión cruzada** | Añade una sesión final si están todos los informes y el presupuesto lo permite. |
-| **Modelos y presupuesto → Máximo de sesiones** | De 1 a 9 en total, incluida la revisión. Elige un modelo disponible por función o deja la selección automática. |
-| **Umbral de tokens** | Frena nuevos lanzamientos al alcanzarse el umbral comunicado. Las sesiones ya iniciadas pueden superarlo. Si falta consumo y hay umbral, pueden omitirse sesiones pendientes. |
+### 03.3 Extracción y apertura
 
-Con tres especialistas, revisión y dos sesiones en paralelo, el plan prevé **cuatro sesiones en total**, no cuatro a la vez.
+Pulsa **Extraer todo** y elige una carpeta nueva. Lee LEEME.txt y Licencias. Conserva Agent Control.exe junto a _internal y Licencias. Abre el ejecutable con doble clic. El panel escucha en 127.0.0.1:8792.
 
-1. Pulsa **Revisar ejecución** y comprueba el proyecto, el texto, los perfiles y el presupuesto. Si solo buscabas una vista previa, cierra el diálogo.
-2. **Iniciar equipo** confirma el envío a Codex del nombre del proyecto y del texto aportado. La revisión también recibe los informes. Las sesiones pueden consumir cuota.
-3. En **Actividad** consulta los resultados de la última tanda de este panel. Para interrumpirla, pulsa **Detener → Detener ahora**. Se detienen tareas activas y pendientes; eso no revierte el consumo ya realizado.
-4. Pulsa **Descargar informe** antes de cerrar o iniciar otra tanda. Abre el Markdown y distingue los informes completos de los omitidos o fallidos. Si falta un resultado, revisa el motivo antes de volver a enviar el encargo.
+### 03.4 Idioma y navegación
 
-## 8. Ajustes: comparar, guardar y deshacer
+Selecciona **ES** o **EN** antes de escribir. El cambio recarga la ventana y puede descartar texto sin guardar. Las pestañas superiores cambian de sección. **Cómo funciona** abre la ayuda general.
 
-**El límite de subagentes por conversación no es el número de sesiones de Equipo.** El agente principal va aparte. Un límite de 8 permite trabajar con menos de 8; no obliga a ocupar las plazas ni amplía la cuota. Los chats abiertos pueden conservar otro límite.
+### 03.5 Actualización
 
-1. En **Ajustes**, consulta el valor guardado. Para probar, elige otro límite. Los atajos preparan un borrador. **Auto** deja la elección al cliente; **Base** propone 4. Un valor alto puede aumentar el uso de memoria y cuota.
-2. Pulsa **Previsualizar cambios** y compara el valor anterior y el propuesto. Comprueba si hay además cambios de modelo o contexto. Para salir sin aplicar nada, cierra la vista previa y pulsa **Descartar**.
-3. Solo si deseas cambiar la configuración compartida de Codex en tu cuenta de Windows, confirma **Guardar en Codex**. Puede afectar a otros proyectos.
-4. **Verificar en Codex** consulta lo que lee el cliente local en una carpeta vacía sin iniciar una conversación. No prueba qué valor usa un chat ya abierto. Si hace falta, reinicia Codex y comprueba una sesión nueva.
-5. Para revertir el último guardado compatible, descarta borradores pendientes y usa **Deshacer guardado → Restaurar ajustes**. Si la configuración o el catálogo han cambiado, la restauración puede cancelarse. Pulsa **Volver a leer** y revisa el estado actual. No sobrescribas a ciegas otros cambios.
+Cierra la versión anterior antes de abrir la nueva. La 1.2 utiliza las rutas y el puerto de la 1.1. La versión 1.0 conserva sus datos por separado: exporta las notas necesarias desde esa instalación.
 
-**Dos controles distintos en Monitor → Límite manual.** **Simular 16 → 4** solo mueve la cifra del ejemplo. Para cambiar el límite real, revisa primero si hay tareas pendientes y resuelve cualquier borrador en Ajustes. Si el valor guardado es distinto de 4 y la lectura admite cambios, elige **Revisar vuelta a 4 → Guardar solo el límite**. No cambia la ventana ni las sesiones de Equipo. Puedes deshacerlo en Ajustes.
+> **Requisito de ejecución.** Para iniciar sesiones de Equipo, instala un cliente compatible de Codex, inicia sesión y comprueba la conexión y la cuota disponible.
 
-**Modelos y contexto.** La ventana es la capacidad de contexto, no una reserva de tokens. Una ventana global debe ser compatible con los modelos y puede impedir editar cada ventana por separado. Cambiar el nombre o la ventana no desbloquea modelos. Si usas un catálogo personalizado, **Sincronizar caché** permite revisar novedades de la caché local. **Restaurar catálogo** no equivale a deshacer el último guardado: revisa la vista previa antes de confirmar.
 
-## 9. Dónde quedan tus datos
+<a id="ac-04"></a>
 
-| Datos | Ubicación o alcance |
-| --- | --- |
-| Proyectos y notas | `%LOCALAPPDATA%\SkillIssueAgentControl\Free\projects.sqlite3`, sin cifrado propio. Archivar no borra los datos. |
-| Equipos, atajos e idioma | Perfil de Edge del panel en `%LOCALAPPDATA%\SkillIssueAgentControl\Free\Window`. |
-| Configuración y deshacer | Por defecto, `%USERPROFILE%\.codex\config.toml` y `%USERPROFILE%\.codex\agent-control-free`. Si usas `CODEX_HOME`, busca ambos allí. |
-| Registros de Contexto y Monitor | Se analizan localmente. Abrirlos no los adjunta al encargo, no los guarda en Proyectos ni los envía al modelo. |
-| Descargas y portapapeles | Los textos, notas e informes exportados son copias aparte. Limpiar una lectura no los elimina. |
+## 04. Equipo y organización
 
-Evita credenciales y datos personales, también en nombres y notas. Un registro puede contener conversaciones privadas aunque solo veas métricas en pantalla. No lo pegues en Equipo ni lo adjuntes a una incidencia.
+Equipo prepara el análisis del texto que aportas. Cada especialista trabaja en una sesión independiente de Codex. Organización representa funciones y relaciones de trabajo. Abrir el mapa no crea ni instala agentes.
 
-## 10. Si algo no funciona
+### 04.1 Proyecto y encargo
 
-| Síntoma | Qué probar |
-| --- | --- |
-| Falta un archivo o no aparece la ventana | Extrae el ZIP completo en una carpeta nueva. Comprueba Microsoft Edge y si ya tienes abierto otro Agent Control en el puerto 8792. |
-| No aparecen ramas, modelo o compactaciones | Prueba el ejemplo. Confirma la fecha y el registro principal. La muestra puede ser parcial o no incluir las señales necesarias. |
-| El archivo no se actualiza | Vuelve a la vista visible, espera 15 segundos y, si el archivo cambió de ubicación, selecciónalo otra vez. Una lectura puntual no se actualiza sola. |
-| No puedes ejecutar o falta un modelo | Comprueba el cliente, la sesión y la cuota. Abre la lista de modelos de Codex para actualizar la caché y vuelve a abrir el panel. Puedes seguir usando **Ver prompt**. |
-| La revisión no aparece | Comprueba si terminó cada especialista, si se alcanzó el umbral o si faltan datos de consumo. Exporta lo disponible antes de reintentar. |
-| No puedes deshacer | Descarta cambios sin guardar, vuelve a leer los ajustes y comprueba que usas el mismo perfil y la misma carpeta de Codex. Solo se puede restaurar un estado compatible. |
+**Proyecto** es una etiqueta opcional de hasta 120 caracteres, no una carpeta. **Objetivo y contexto** contiene el resultado solicitado, los datos y las restricciones. Este campo admite 8.000 caracteres, incluido el texto añadido.
 
-Si necesitas [informar de un problema en GitHub](https://github.com/SKILLISSUECODE/agent-control/issues), incluye la versión de Windows, Agent Control 1.2.0, el idioma, los pasos y el resultado esperado y observado. Intenta reproducirlo con el ejemplo ficticio. Omite registros, archivos de configuración y capturas con datos privados.
+### 04.2 Prompt y archivos
+
+El prompt es la instrucción enviada al modelo. **Añadir texto** incorpora el contenido de un TXT, Markdown, CSV o JSON de hasta 32.000 bytes. **Ver prompt** permite revisar, copiar o descargar el texto sin ejecutarlo.
+
+### 04.3 Especialistas y selección
+
+Elige entre Estrategia, Web, Diseño, Ventas, Automatización, Comunidad, Calidad y Contenido. Las plantillas agrupan perfiles. **Sugerir** utiliza palabras clave del encargo sin consultar a la IA.
+
+### 04.4 Guardar equipo y Mis equipos
+
+**Guardar equipo** conserva perfiles, modelos y límites en el navegador local, no el texto del encargo. Asigna un nombre de hasta 60 caracteres. **Mis equipos** permite recuperar o eliminar selecciones guardadas.
+
+### 04.5 Organización
+
+El mapa agrupa nueve funciones en Desarrollo, Negocio y Auditoría. Selecciona una función para leer su responsabilidad. Los filtros resaltan relaciones sin modificar el equipo seleccionado.
+
+> **Efecto de los controles.** Ver el prompt no envía el texto. **Revisar ejecución** abre una confirmación. Solo **Iniciar equipo** da comienzo a las sesiones.
+
+
+<a id="ac-05"></a>
+
+## 05. Proyectos y notas
+
+Un proyecto es un conjunto local de entradas que se pueden seleccionar para preparar el contexto de otro encargo. Guardar una nota no la incorpora a los chats de Codex.
+
+### 05.1 Crear, abrir y actualizar
+
+En **Nuevo proyecto**, introduce un nombre único de hasta 120 caracteres y pulsa **Crear**. **Abrir proyecto** cambia la selección activa. **Actualizar** recarga los datos guardados y limpia la selección de entradas.
+
+### 05.2 Tipos de entrada
+
+**Conocimiento** conserva información de referencia. **Evidencia** identifica una comprobación o fuente. **Siguiente paso** indica trabajo pendiente. **Decisión** registra una propuesta que debe aprobarse antes de utilizarla.
+
+### 05.3 Registro y aprobación
+
+El texto admite 4.000 caracteres y la fuente opcional, 240. Pulsa **Guardar entrada** o, para una decisión, **Guardar propuesta**. Usa **Aprobar decisión** y después **Confirmar aprobación** para habilitarla en la selección.
+
+### 05.4 Preparar contexto
+
+Marca solo las entradas vigentes y pulsa **Preparar contexto**. Revisa el texto generado. **Copiar** lo lleva al portapapeles. **Descargar .md** crea un archivo Markdown. **Añadir al encargo** lo pasa a Equipo sin iniciar sesiones.
+
+### 05.5 Archivo y recuperación
+
+**Archivar** retira una entrada del conjunto activo sin eliminarla. Abre **Archivadas** y utiliza **Recuperar** para volver a usarla. El límite de 250 entradas por proyecto incluye las archivadas.
+
+> **Alcance de la exportación.** El archivo Markdown contiene el texto seleccionado. No es una copia de la base de datos ni restaura los proyectos de otra instalación.
+
+
+<a id="ac-06"></a>
+
+## 06. Contexto y tokens
+
+El contexto es la información que recibe el modelo para generar una respuesta. La ventana de contexto limita cuántos tokens pueden ocupar la entrada y la respuesta en conjunto. El cliente puede reservar parte de la capacidad para generar la salida.
+
+### 06.1 Token
+
+Unidad de texto o datos que procesa el modelo. Puede representar una palabra, parte de ella o un signo. La longitud en caracteres no permite calcular de forma exacta el número de tokens.
+
+### 06.2 Entrada, caché y salida
+
+La entrada reúne lo enviado en una solicitud. La caché señala la parte de esa entrada que se reutilizó. Ya está incluida en la entrada total. La salida representa los tokens generados en respuesta a esa solicitud.
+
+### 06.3 Abrir JSONL
+
+La pestaña **Contexto** lee un archivo local con un registro JSON por línea. Pulsa **Abrir JSONL** y selecciona el archivo. El lector analiza hasta los últimos 16 MiB. La selección de esta pestaña es independiente de Monitor.
+
+### 06.4 Última entrada y margen
+
+Compara la última entrada registrada con la ventana indicada en el archivo. El porcentaje utiliza esa ventana como referencia. El margen es una diferencia teórica; no es la cuota restante de la cuenta.
+
+### 06.5 Historial y compactaciones
+
+La compactación reduce el contexto para continuar. El lector conserva hasta 64 entradas y 100 marcas de compactación. La gráfica dibuja hasta 12 entradas. Selecciona una marca para comparar las mediciones de ambos lados.
+
+> **Ventanas independientes.** Una rama puede compactar su contexto en un momento distinto al del agente principal. Sus capacidades no se suman en una única ventana.
+
+
+<a id="ac-07"></a>
+
+## 07. Eventos y hooks
+
+Un evento es una señal registrada en una fase del trabajo. Un hook es una acción configurada para responder a un evento. Agent Control compara declaraciones y señales; no instala ni ejecuta los hooks.
+
+### 07.1 Revisar hooks.json
+
+En **Contexto**, abre primero el JSONL. Después pulsa **Revisar hooks.json** y elige el archivo de configuración, de hasta 512 KiB. Al sustituir el registro hay que volver a elegir la configuración.
+
+### 07.2 Declarado, registros y última señal
+
+**Declarado** indica que se encontró una definición en el archivo elegido. **Registros** cuenta las señales reconocidas. **Última señal** indica la hora disponible más reciente. Un guion indica que falta información.
+
+### 07.3 Sesión y petición
+
+**SessionStart** marca un inicio de sesión o una reanudación compatible. **UserPromptSubmit** corresponde al envío de una instrucción. **Stop** señala el cierre de una respuesta y **Interrupt** una interrupción.
+
+### 07.4 Modelo y herramientas
+
+**PreModelRequest** y **PostModelRequest** corresponden a los momentos anterior y posterior a una petición al modelo. **PreToolUse** y **PostToolUse** corresponden al uso de una herramienta.
+
+### 07.5 Ramas y compactación
+
+**SubagentStart** y **SubagentStop** identifican el inicio y la señal de cierre de una rama. **PreCompact** y **PostCompact** delimitan el proceso de compactación cuando ambas señales están disponibles.
+
+> **Declaración y ejecución.** Una declaración no acredita permiso ni ejecución. Una señal posterior tampoco certifica que el resultado sea correcto.
+
+
+<a id="ac-08"></a>
+
+## 08. Monitor: lectura de registros
+
+Monitor reúne seis vistas. Reparto, Continuidad y Modelo y uso comparten los registros elegidos. Equipo y disco muestra el uso de recursos de Windows, Límite manual consulta el perfil y Simulador calcula una planificación independiente.
+
+### 08.1 Abrir registros
+
+Selecciona un JSONL principal y hasta 64 registros secundarios en la misma operación. Busca los archivos en %USERPROFILE%\.codex\sessions o en la carpeta sessions de CODEX_HOME. Están organizados por fecha.
+
+### 08.2 Identificación de la sesión
+
+La cabecera session_meta identifica el hilo. El lector comprueba la relación con el turno principal. Al seleccionar archivos, incluye los registros de las ramas intermedias. Los registros sin relación verificable no se atribuyen al grupo.
+
+### 08.3 Lectura parcial
+
+Reparto y Modelo y uso examinan hasta 16 MiB y 12.000 líneas finales del principal; por rama, 512 KiB y 4.096 líneas. Solo procesan registros de hasta 256 KiB por línea. Una señal puede quedar fuera de la lectura.
+
+### 08.4 Monitorizar archivo y detener
+
+Si el navegador lo admite, elige un registro principal para releerlo cada 15 segundos con la vista visible. Cambiar de vista detiene el seguimiento. **Detener monitor** conserva la última lectura sin interrumpir Codex.
+
+### 08.5 Limpiar y modo grabación
+
+**Limpiar** o salir de Monitor retira los datos del registro de la pestaña, no del disco. **Modo grabación** oculta ciertos campos de Monitor. No graba vídeo ni protege otras ventanas o el selector de archivos.
+
+> **Guía de esta vista.** Este botón abre las instrucciones de la vista seleccionada. No cambia la configuración ni inicia sesiones de IA.
+
+
+<a id="ac-09"></a>
+
+## 09. Reparto
+
+Una rama representa el trabajo delegado a un subagente. Reparto reconstruye la actividad observada a partir de las señales del último turno identificable en los registros seleccionados.
+
+### 09.1 Principal y ramas observadas
+
+La fila principal identifica al agente que coordina. Cada fila secundaria corresponde a la última tarea identificada de esa rama. El total de ramas cuenta las que aparecen en la lectura, no las que funcionan al mismo tiempo.
+
+### 09.2 En curso y en espera
+
+**En curso** indica una señal reciente de trabajo. **En espera** indica una espera registrada. Ambos estados requieren una señal de los últimos 120 segundos al leer el archivo. No demuestran uso continuo del modelo.
+
+### 09.3 Finalizada, interrumpida y sin confirmar
+
+**Finalizada** indica que se registró un cierre. **Interrumpida** identifica una cancelación o un fallo registrado. **Sin confirmar** significa que no hay datos recientes o suficientes para determinar el estado.
+
+### 09.4 Línea temporal e inspector
+
+Selecciona una fila para consultar quién delegó, el inicio, la última señal y el fin registrado. El inspector identifica la rama de la que se espera un resultado solo si consta una referencia explícita y válida.
+
+### 09.5 Pico simultáneo y límite de referencia
+
+El pico es el mayor número de tareas secundarias que se solaparon en el tramo observado. El límite es un ajuste de capacidad. El pico puede corresponder a una configuración anterior.
+
+> **Interpretación.** El pico no incluye al principal ni acredita inferencias simultáneas. La actividad de las sesiones lanzadas desde Equipo se consulta en Actividad.
+
+
+<a id="ac-10"></a>
+
+## 10. Continuidad
+
+La compactación reduce el contexto que el sistema necesita conservar para seguir trabajando. Puede mantener un resumen y parte de la información reciente. No equivale a borrar el chat ni a comenzar una tarea distinta.
+
+**Entrada previa → Compactación → Nueva entrada → Continuación**
+
+### 10.1 Selector de transición
+
+Elige una marca del registro principal. El lector necesita una señal explícita de compactación. Una reducción de tokens sin esa señal no se considera por sí sola una transición.
+
+### 10.2 Antes y después
+
+**Antes** corresponde a la última entrada registrada antes de la marca. **Después** corresponde a la primera lectura posterior diferenciada. Las barras tienen como referencia la mayor de las entradas disponibles.
+
+### 10.3 Estimación y variación
+
+La estimación es un valor intermedio, no la entrada posterior medida. La variación se obtiene restando la entrada anterior de la posterior. Si falta una de ellas, no se calcula la diferencia.
+
+### 10.4 Pérdida de contexto
+
+Se produce cuando información necesaria deja de estar disponible o se usa de forma incorrecta al continuar. Para verificarla, contrasta la instrucción vigente, las correcciones y el estado del trabajo con el resultado obtenido.
+
+> **Límite de la medición.** La diferencia de tokens no cuantifica la pérdida de significado, el tamaño del resumen ni el ahorro facturado.
+
+
+<a id="ac-11"></a>
+
+## 11. Modelo y uso
+
+Esta vista separa la configuración local de los datos que aparecen en el registro. Las indicaciones del perfil, del hilo y de una solicitud pueden corresponder a momentos distintos.
+
+### 11.1 Perfil guardado
+
+Muestra el modelo, la ventana, el esfuerzo y la velocidad disponibles en la configuración local. El esfuerzo es el nivel de razonamiento solicitado. La velocidad es una opción de servicio distinta.
+
+### 11.2 Hilo y turno
+
+El hilo es la conversación. El turno es el trabajo correspondiente a una petición. Compara los ajustes del hilo con el último contexto de turno. Una diferencia de esfuerzo no demuestra un cambio de modelo.
+
+### 11.3 Solicitud y servidor
+
+La solicitud muestra el identificador de modelo registrado por el cliente. El lector de la edición Free no certifica el modelo ejecutado por el servidor ni puede descartar una redirección. La rapidez de la respuesta no identifica el modelo.
+
+### 11.4 Tokens de la solicitud
+
+Consulta la entrada total, la parte en caché y la salida. La suma de entrada y salida no requiere volver a añadir la caché. Si solo existe un contador del hilo, puede repetir una solicitud anterior.
+
+### 11.5 Tiempo y capacidad
+
+La latencia se refiere a una solicitud. La duración del turno abarca el conjunto del trabajo registrado. El tiempo hasta el primer token mide la espera inicial. La ventana observada es capacidad, no consumo acumulado.
+
+> **Cuota y facturación.** La edición Free no confirma el saldo de la cuenta ni el importe facturado. Un dato no disponible no significa que se agotó la cuota.
+
+
+<a id="ac-12"></a>
+
+## 12. Equipo y disco
+
+Esta vista toma mediciones reales de Windows. Los datos corresponden al equipo completo, no a un agente, una conversación o un proceso determinado.
+
+### 12.1 Espacio libre y gráfica
+
+Selecciona una unidad fija. La gráfica muestra sus lecturas de espacio disponible y los extremos del intervalo. Cada punto representa una medición. La separación entre puntos no expresa tiempo transcurrido.
+
+### 12.2 CPU, RAM y paginación
+
+CPU indica la utilización media del procesador entre dos lecturas. RAM disponible es la memoria física que Windows puede asignar. La paginación distingue el espacio en uso del espacio reservado en disco para este fin.
+
+### 12.3 Comparar una tanda
+
+Pulsa **Marcar inicio**. Espera al menos dos segundos y pulsa **Actualizar**. Tras la segunda lectura, pulsa **Marcar fin**. Los botones de inicio y fin fijan la última muestra disponible; no fuerzan una nueva medición.
+
+### 12.4 Intervalo e historial
+
+**Inicio** y **Fin** permiten seleccionar dos muestras. **Últimas dos** recupera el par más reciente. **Cada 15 s** activa o detiene el muestreo con la vista visible. El servidor conserva hasta 48 lecturas en memoria.
+
+### 12.5 Tamaño por origen
+
+El tamaño lógico es la longitud del archivo. El tamaño asignado es el espacio reservado en el disco. El panel consulta metadatos de sus datos locales, índices de Codex y archivos de la interfaz, sin recorrer subcarpetas.
+
+> **Alcance.** Se revisan hasta 96 entradas y 32 archivos directos por origen. Una variación no identifica a su responsable. El panel no borra archivos.
+
+
+<a id="ac-13"></a>
+
+## 13. Límite manual
+
+La concurrencia es el número de tareas que pueden estar en curso al mismo tiempo. El límite de subagentes establece un máximo por conversación. El agente principal se cuenta aparte.
+
+### 13.1 Guardado y objetivo base
+
+**Guardado** es el límite escrito en la configuración. **Automático** deja la elección al cliente. El objetivo base de Agent Control es de cuatro subagentes. Un guion indica que no se pudo obtener una lectura numérica.
+
+### 13.2 Ventana global
+
+Indica la capacidad de contexto configurada con carácter general. El número de subagentes no aumenta la ventana del principal. El límite no obliga al agente a ocupar todas las plazas disponibles.
+
+### 13.3 Verificar en Codex
+
+Solicita una lectura nueva de los ajustes del cliente local y compárala con el valor guardado. La verificación no inicia una conversación y no demuestra qué límite conserva un hilo que ya estaba abierto.
+
+### 13.4 Revisar vuelta a 4
+
+Cuando el límite es distinto de cuatro y se puede editar, resuelve los borradores pendientes. Pulsa **Revisar vuelta a 4**. Comprueba la diferencia y confirma con **Guardar solo el límite** para aplicarla a tu perfil de Windows.
+
+### 13.5 Otros límites y reversión
+
+**Abrir Ajustes** permite elegir otra capacidad o deshacer el último guardado compatible. Los botones de simulación no escriben en la configuración. El restablecimiento de la cuota no modifica el límite.
+
+> **Efecto de guardar.** La vuelta a cuatro no cambia el modelo, los hooks, el contexto ni Equipo. No cancela tareas. Revisa las entregas pendientes antes de guardar.
+
+
+<a id="ac-14"></a>
+
+## 14. Simulador
+
+El simulador calcula el reparto de tareas con duraciones y dependencias predefinidas. Funciona de forma local. No inicia sesiones, no consume cuota y no mide la velocidad real de Codex.
+
+### 14.1 Tipo de trabajo y techo simulado
+
+**Tipo de trabajo** selecciona el conjunto de tareas. **Techo simulado** limita las plazas del cálculo. El selector ofrece números pares de 2 a 64, con accesos directos a 4, 8 y 16. No modifica el límite guardado.
+
+### 14.2 Minuto del trabajo
+
+Desplaza el control de tiempo para consultar el estado de cada tarea. **Inicio** muestra el principio del plan. **Ir al pico** sitúa el cursor en el primer máximo de actividad. **Fin** muestra el cierre del plan.
+
+### 14.3 Estados de las tareas
+
+**En curso** significa que la tarea ocupa una plaza. **En cola** significa que está lista, pero no hay una plaza libre. Una dependencia pendiente impide empezar aunque haya plazas. **Terminada** indica que concluyó su duración asignada.
+
+### 14.4 Inspector de tarea
+
+Selecciona una fila para consultar el responsable, los requisitos previos, el intervalo de ejecución, el criterio de aceptación y la evidencia prevista. El criterio define la condición que debe cumplir el resultado.
+
+### 14.5 Tiempo total y pico
+
+El tiempo total comprende desde el inicio hasta la última entrega. No se suman los intervalos solapados. El pico representa el mayor número de tareas simultáneas del plan. La tabla compara ambos valores entre límites.
+
+> **Interpretación.** El cálculo no incorpora la latencia real, la saturación de herramientas ni el coste de coordinar sesiones. No recomienda un ajuste automático.
+
+
+<a id="ac-15"></a>
+
+## 15. Ejecución y actividad
+
+Una ejecución de Equipo es una tanda de sesiones de Codex dedicadas al análisis del texto proporcionado. Actividad muestra el estado y los resultados de la última tanda de este servidor.
+
+### 15.1 Sesiones en paralelo
+
+En **Equipo** elige de una a ocho sesiones simultáneas. El máximo efectivo no puede superar el número de especialistas seleccionados. Al quedar libre una plaza, puede iniciarse otra sesión pendiente.
+
+### 15.2 Modelos y presupuesto
+
+Selecciona el modelo por función o deja la asignación automática. **Máximo de sesiones** admite de una a nueve en total. Si el plan supera ese máximo, el panel bloquea tanto la vista del prompt como la ejecución.
+
+### 15.3 Revisión cruzada y umbral de tokens
+
+La revisión añade una sesión final si están disponibles todos los informes. Con un umbral definido, alcanzar el límite o carecer de datos de consumo puede impedir nuevos lanzamientos. Las sesiones iniciadas pueden superar el umbral.
+
+### 15.4 Revisar ejecución e iniciar equipo
+
+Revisa el presupuesto antes de abrir la confirmación. Comprueba el texto, las funciones y las sesiones previstas. **Iniciar equipo** envía a Codex el nombre del proyecto y el texto del encargo. La revisión recibe también los informes. La confirmación es de un uso y caduca a los cinco minutos.
+
+### 15.5 Detener y descargar informe
+
+En **Actividad**, selecciona **Detener** y confirma con **Detener ahora** para interrumpir la tanda. **Descargar informe** guarda el texto disponible en Markdown, aunque sea parcial. Expórtalo antes de cerrar o iniciar otra ejecución.
+
+> **Consumo de la cuenta.** Interrumpir la ejecución no recupera la cuota consumida. Si pierdes la conexión, comprueba Actividad antes de confirmar otro envío.
+
+
+<a id="ac-16"></a>
+
+## 16. Ajustes de concurrencia
+
+La pestaña Ajustes permite preparar, revisar y guardar cambios en la configuración de Codex de tu cuenta de Windows. El borrador del panel, el archivo guardado y la configuración de un chat abierto pueden diferir.
+
+### 16.1 Configuración global
+
+Consulta el modelo guardado, el límite de subagentes, el contexto configurado y la capacidad utilizable estimada. **Volver a leer** consulta de nuevo el disco. Revisa los cambios pendientes antes de sustituir el borrador.
+
+### 16.2 Boost manual
+
+**Base** propone 4 plazas, **Boost +2** propone 6 y **Boost +4** propone 8. La lista ofrece números pares de 2 a 64. El campo manual acepta otros enteros positivos. Déjalo vacío para usar **Auto**. El cliente puede admitir menos plazas.
+
+### 16.3 Concurrencia y contexto
+
+Diario, Proyecto y Auditoría proponen una pareja de límite y ventana. **Mis ajustes** guarda una combinación con un nombre de hasta 50 caracteres. Elegir un atajo prepara un borrador, sin aplicarlo.
+
+### 16.4 Previsualizar y guardar
+
+Pulsa **Previsualizar cambios** o Ctrl+S y revisa todas las diferencias. **Guardar en Codex** aplica el borrador. Si la revisión ha caducado o ha cambiado el archivo, vuelve a leerlo y genera una vista previa nueva.
+
+### 16.5 Descartar y deshacer
+
+**Descartar** abandona el borrador. Para revertir el último guardado compatible, elimina los cambios pendientes, pulsa **Deshacer guardado** y confirma **Restaurar ajustes**. Se cancela la reversión si el estado ya no coincide.
+
+> **Ámbito del cambio.** Guardar puede afectar a otros proyectos. El límite por conversación no sustituye al presupuesto de sesiones de Equipo.
+
+
+<a id="ac-17"></a>
+
+## 17. Modelos y ventana global
+
+El catálogo es la lista de modelos conocida por el cliente de Codex. El panel permite consultar sus límites y preparar ajustes locales. La disponibilidad del servicio sigue dependiendo de la cuenta.
+
+### 17.1 Modelos y nombre visible
+
+Usa el buscador o Ctrl+F dentro de Ajustes. **Mostrar modelos ocultos** amplía la lista. Seleccionar un modelo muestra su identificador y sus propiedades; no lo activa en el chat. El nombre visible es una etiqueta.
+
+### 17.2 Ventana de contexto
+
+La ventana se expresa en tokens. El sufijo K indica miles. El valor máximo procede del catálogo. La capacidad utilizable se estima solo cuando el catálogo comunica un porcentaje válido. El margen reservado puede variar.
+
+### 17.3 Contexto para todos los modelos
+
+Un valor global debe ser compatible con los modelos incluidos, también los ocultos. Mientras esté activo, no se puede ajustar una ventana individual. Para editarla, retira primero el límite global y revisa la diferencia.
+
+### 17.4 Sincronizar caché
+
+Compara el catálogo personalizado con los datos recientes del cliente. Puede añadir o retirar modelos y reducir ventanas que excedan los máximos actuales. Revisa la vista previa antes de confirmar.
+
+### 17.5 Restablecer modelo y restaurar catálogo
+
+**Restablecer modelo** recupera en el borrador los valores del modelo seleccionado. **Restaurar catálogo** propone volver al catálogo automático. Ninguna de estas acciones equivale a deshacer el último guardado.
+
+> **Capacidad y permisos.** Cambiar la ventana no concede acceso a otros modelos ni aumenta la cuota. El panel conserva el umbral de compactación configurado.
+
+
+<a id="ac-18"></a>
+
+## 18. Datos y resolución de fallos
+
+La aplicación guarda los proyectos y preferencias locales por separado de la configuración de Codex. Los registros elegidos en Contexto y Monitor no se incorporan al encargo de Equipo.
+
+### 18.1 Proyectos y preferencias
+
+Las notas se guardan sin cifrado propio en %LOCALAPPDATA%\SkillIssueAgentControl\Free\projects.sqlite3. El perfil de la ventana está en la subcarpeta Window. El idioma, los equipos y los atajos dependen de ese perfil local.
+
+### 18.2 Configuración y reversión
+
+La carpeta predeterminada es %USERPROFILE%\.codex. El archivo config.toml contiene los ajustes y agent-control-free conserva datos de reversión. Si se ha definido CODEX_HOME, el panel utiliza esa ubicación.
+
+### 18.3 La ventana no se abre
+
+Comprueba que se haya extraído la carpeta completa, que Microsoft Edge esté instalado y que el puerto local 8792 no esté ocupado por otra instancia. No mezcles archivos de distintas versiones.
+
+### 18.4 No hay lecturas o no se actualizan
+
+Verifica que se haya seleccionado el registro correcto y que el archivo siga disponible. Una lectura puntual no se actualiza sola. La ausencia de una marca en el tramo leído no significa que el evento no ocurriera.
+
+### 18.5 No se inicia la ejecución
+
+Comprueba que codex.exe esté disponible, que la sesión esté iniciada y que haya conexión y cuota. Revisa el máximo de sesiones y vuelve a abrir el panel si acabas de instalar el cliente. **Ver prompt** no requiere ejecutar el equipo.
+
+> **Protección de datos.** No compartas registros, claves ni archivos de configuración en incidencias. Indica la versión, el apartado y el fallo observado.

@@ -1,165 +1,541 @@
-# SKILL ISSUE · Agent Control 1.2.0
+# Agent Control 1.2.0 · Instruction manual
 
-Free edition for Windows x64 · [Guía en español](./GUIA-1.2.md) · [Official download on GitHub](https://github.com/SKILLISSUECODE/agent-control/releases/tag/v1.2.0)
+Reference for the concepts, features and controls in the free Windows x64 edition.
 
-**When does it help to split work among more agents?** Try **Monitor → Simulator**. It works without an account and uses no quota. You can leave your private conversations closed. If you have a task in mind, start with **Team**. You can review and download your instructions before deciding whether to send them to Codex.
+[Español](./GUIA-1.2.md) · [PDF manual](https://github.com/SKILLISSUECODE/agent-control/releases/download/v1.2.0/Manual-Agent-Control-1.2-EN.pdf) · [Official download](https://github.com/SKILLISSUECODE/agent-control/releases/tag/v1.2.0)
 
-SKILL ISSUE develops this app independently. It is not an official OpenAI product. The download includes the free panel for Codex, not the Codex client, an account, models, credits, other panels or the paid course. You don't need to join a community to try the examples.
+## Contents
 
-## 1. Download, verify and open the app
+1. [AI agent](#ac-01)
+2. [Agent Control and Codex](#ac-02)
+3. [Installation and startup](#ac-03)
+4. [Team and Organization](#ac-04)
+5. [Projects and notes](#ac-05)
+6. [Context and tokens](#ac-06)
+7. [Events and hooks](#ac-07)
+8. [Monitor: reading logs](#ac-08)
+9. [Workload](#ac-09)
+10. [Continuity](#ac-10)
+11. [Model & usage](#ac-11)
+12. [PC & storage](#ac-12)
+13. [Manual limit](#ac-13)
+14. [Simulator](#ac-14)
+15. [Runs and Activity](#ac-15)
+16. [Concurrency settings](#ac-16)
+17. [Models and global window](#ac-17)
+18. [Data and troubleshooting](#ac-18)
 
-1. Download `Agent-Control-Windows-x64-v1.2.0.zip` from the **v1.2.0** release. GitHub's *Source code* archives do not contain the Windows app.
-2. Find the line for that ZIP in `SHA256SUMS.txt`. Open PowerShell in your download folder and run:
+<a id="ac-01"></a>
 
-   ```powershell
-   (Get-FileHash -LiteralPath '.\Agent-Control-Windows-x64-v1.2.0.zip' -Algorithm SHA256).Hash
-   ```
+## 01. AI agent
 
-3. Compare all 64 characters of the hash, ignoring letter case. If the hashes differ, **do not run the file**. Matching hashes let you compare files but do not prove the publisher's identity. The executable is unsigned. Keep Windows security protections enabled.
-4. Choose **Extract All** and use a new folder. Don't run the app from inside the ZIP. Read `README.txt` and the terms in `Licencias`, including Microsoft's additional conditions in `Python-3.14.8.txt`. If you don't accept those terms, don't use the package.
-5. Open `Agent Control.exe` with `_internal` and `Licencias` alongside it. You do not need to install Python. The panel uses Microsoft Edge with a separate profile and listens on `127.0.0.1:8792` by default.
-6. Select **EN** or **ES** in the header before you type. Switching languages reloads the panel and may discard unsaved text.
+An AI agent is a system that uses a model to decide which steps to take toward a goal. It can request actions, observe the results and adjust its next step.
 
-**Upgrading from 1.1?** Download your Activity report, export any important notes and close the old version first. Version 1.2 uses the same locations for projects, the window profile and undo records, and the same port. Don't copy the old `_internal` folder over the new one.
+**Goal → Decision → Permitted action → Result**
 
-**Coming from 1.0?** Keep that copy to access your data. In its **Proyectos** section, select your notes and use **Preparar contexto → Descargar .md** (prepare context and download the selection). Free edition 1.2 doesn't automatically import your 1.0 notes or teams. Markdown preserves the text but won't restore the database. Use 1.0 to undo changes you made with it. Both versions can change the same Codex configuration.
+### 01.1 Language model
 
-## 2. First exercise: compare two ways to divide the work
+The model processes instructions and the available context. It generates text or proposes an action. The model alone has no access to the computer, accounts or files.
 
-1. Open **Monitor → Workload → Try demo**. The fictional example has five branches, but only four overlap at the peak. Switch to **Continuity** and compare the bars: 106,000 input tokens before compaction and 28,400 after. No agents have started.
-2. In **Simulator**, choose **Deliver an app**. Try the **4**, **8** and **16** buttons. Select **Go to peak** and choose a task to see which other tasks it depends on.
-3. Switch to **16 independent reviews** and repeat. The selector offers **32 even limits, from 2 to 64**. Compare total time and the peak number of tasks running at once:
+### 01.2 Runtime
 
-| Simulated slots | Deliver an app | 16 independent reviews |
-| --- | --- | --- |
-| 4 | 30 min · peak 4 | 33 min · peak 4 |
-| 8 | 28 min · peak 7 | 19 min · peak 8 |
-| 16 | 28 min · peak 7 | 10 min · peak 16 |
-| 64 | 28 min · peak 7 | 10 min · peak 16 |
+The runtime sends the input to the model, interprets its response and checks permissions. It can perform an action only if the required tool is available and the operation is authorized.
 
-**What to check:** increasing the limit from 8 to 16 doesn't shorten the app project. A task waiting for another task's output cannot start, even with slots to spare. The reviews can start together, but 16 slots already accommodate them all. The times are fictional. They don't predict your PC's performance, the cost of a run or the quality of Codex's work.
+### 01.3 Tools
 
-You can stop here. Return to **Workload → Clear** to remove the sample. Simulating a limit doesn't save it to Codex.
+Tools are functions the runtime makes available to the agent. They return data, a result or an error. Being able to propose an action is different from being allowed to carry it out.
 
-## 3. Monitor: choose a view and read your logs
+### 01.4 Agent loop
 
-Select **View guide** in any of the six views for three steps in your chosen language. You can read them before choosing a file. The demo and simulator do not open personal logs.
+The runtime includes the result in the context, the information given to the model in the next step. The agent can continue, correct a failure, request information or finish. A final response does not guarantee that an external operation succeeded.
 
-| View | What you can check |
-| --- | --- |
-| **Workload** | Which branches of work appear in the sample and what the log says about their status. A missing end event doesn't prove that a branch is still running. |
-| **Continuity** | How input changed around a compaction marker. Compare the before and after bars. An estimate, when available, is a separate reference. |
-| **Model & usage** | The model and input, output and cached token counts reported in the log. Cached tokens are part of the input: don't add them again. A partial reading is not an account balance. |
-| **PC & storage** | Local Windows measurements you request on your PC. They show system-wide usage, not the share attributable to each agent. They aren't sent to Codex. |
-| **Manual limit** | The configured limit for subagents in a chat, not how many are working. Returning to 4 requires reviewing and confirming a real change. Use **Settings** for any other value. |
-| **Simulator** | How dependencies and available slots affect two fictional cases, regardless of which logs you open. |
+> **Key distinction.** The model generates a response. The agent uses that response to decide whether to act, check the result or finish.
 
-### Read once or follow a file
 
-1. Open `%USERPROFILE%\.codex\sessions` in File Explorer. If you set `CODEX_HOME`, open the `sessions` folder inside it. Look for the year, month and day of the conversation. Use uncompressed `.jsonl` files.
-2. In **Monitor → Workload → Open logs**, select exactly one main log with a `session_meta` header and, to include subagents, up to 64 child logs in the same selection. The reader checks the headers and how each branch relates to the main turn. A shared date or folder is not enough. For a nested branch, include its intermediate parent as well. Avoid duplicate copies.
-3. Switch between **Workload**, **Continuity** and **Model & usage** to examine the same sample. Besides checking the header, the reader analyzes at most the last **16 MiB of the main log** and **512 KiB per child log**. Earlier events may fall outside this range. If a link to a child cannot be verified, its activity is excluded from the group.
-4. To follow a single main log, select **Monitor file** if available. Choose the file and keep one of those three views visible. The reader checks it every **15 seconds**. Switching to any other Monitor view stops file monitoring. If the option isn't available, reopen the log for a fresh reading.
-5. **Stop monitoring** keeps the last reading. **Clear** or leaving Monitor removes the log sample without deleting the original file. Stopping the reader doesn't stop the conversation. You can't direct, launch or cancel chats from Monitor.
+<a id="ac-02"></a>
 
-For screen sharing, the fictional demo is the safest choice. **Recording mode** reduces what Monitor displays. It doesn't record a video or protect other tabs, windows or the file picker. Check what's visible before sharing.
+## 02. Agent Control and Codex
 
-### Interpret the results
+Codex is OpenAI’s coding agent. Its client starts sessions. Agent Control is the local SKILL ISSUE panel for preparing briefs, inspecting logs and configuring the client. It is neither the agent nor the model.
 
-- **Workload:** the peak counts tasks that overlapped. Four branches completed one after another don't count as four running at once. Choose a branch to check its last signal. A wait doesn't prove the branch failed.
-- **Model & usage:** distinguish the saved profile, thread settings, client request and what the server reports. If the server doesn't identify the model, leave it unconfirmed. Neither the selected profile nor response speed proves which model answered. In the demo's latest request, the 31,220 cached tokens are already part of the 45,330 input tokens. Output is 356 tokens.
-- **PC & storage:** with the first reading on screen, select **Mark start**, wait at least 2 seconds, select **Refresh**, then **Mark end**. Average CPU usage requires two samples. You can compare available RAM and free disk space. **Every 15 s** toggles automatic sampling while this view is visible. The panel keeps up to 48 samples in memory while it runs. These are measurements of your actual PC, even if you previously tried a fictional log.
+**Request → Lead agent → Subagents → Integration**
 
-## 4. Context: check a specific compaction
+### 02.1 Lead agent
 
-When Codex summarizes part of a conversation to carry on working, it may leave a compaction marker in the log. **Context** lets you examine a single file in more detail. It has its own file selection, independent of Monitor.
+The lead agent receives the user request, keeps track of the objective and decides whether to delegate. It combines results and responds. It may complete the task without starting any subagents.
 
-1. Choose **Try demo** or **Open JSONL**. In **Latest input**, compare the input for one request to the window reported in the log. In the demo, 68,400 out of 120,000 tokens is **57%**. The estimated remaining space is not your remaining quota.
-2. In **Compactions**, choose a marker. The demo shows **106,000 before**, an **estimate of 32,000** and **28,400 after**. The change is 28,400 − 106,000 = **−77,600 tokens**. It compares the last input before the marker to the first distinct measurement afterwards, not to the estimate.
-3. A dash means a value is missing, not zero. A drop without an explicit marker doesn't prove a compaction occurred. The change doesn't measure lost information or actual savings. To check whether a decision carried over, look for it in the result.
+### 02.2 Subagent and branch
 
-This view also reads up to the last **16 MiB**. Where available, **Monitor file** checks for changes every 15 seconds while the view is visible. **Stop monitoring** keeps the last reading. **Clear** or leaving Context removes it.
+A subagent is an agent assigned part of the task by the lead agent. Its branch has its own working context. It receives what the system passes to it; it does not automatically share every change to the main thread.
 
-**Codex events** is optional. With a log open, choose **Check hooks.json** and select your file, up to **512 KiB**, to compare 12 event types. “Declared” means an entry exists in the file, not that it has permission to run. A recorded event doesn't prove the action succeeded, either. The inspector doesn't install, authorize or run these hooks.
+### 02.3 Orchestration
 
-## 5. Team: explain what you need without sending it
+Orchestration is the coordination of work: splitting tasks, handling dependencies, collecting results and checking the output. It is a function, not another model. Information returns through messages or shared results.
 
-Open **Team → Use example**. The fictional Estudio Contraluz brief selects Sales, Content and Quality. Choose **View prompt → Download TXT** and open the text. Check that it distinguishes ten slots in total from the number still available. You don't need an account to prepare, copy or download the prompt.
+### 02.4 Role and session
 
-For your own task, write in **Goal and context** as you would to a colleague. Say what you need, which facts are reliable, what to avoid and how you'll check the result. There's no required template. For example:
+A role defines a specialty and its instructions. A session is a work instance with its own state. Available roles and a configured concurrency limit do not mean work is in progress.
 
-> Review these instructions for someone opening the app for the first time. Use only the text I provide. Put the steps in order, identify the first one a reader can't complete and explain what's missing. Don't invent buttons or assume the app is installed.
+> **Two separate systems.** Team runs independent text analysis sessions. Monitor reads Codex logs; it does not control branches in an open chat.
 
-If you spot a mistake later, a one-sentence correction can be enough: “The reader already downloaded the ZIP. Start by checking it and keep the rest of the steps.” Include that correction in the brief before running it again: Team sessions are independent.
 
-- **Add text** inserts the contents of a TXT, Markdown, CSV or JSON file up to 32 KB. The complete brief can contain up to 8,000 characters. The project name is a label, not a folder the agents will open.
-- **Suggest** proposes roles based on your goal. Of the eight available, choose only those that add a distinct perspective. **Save team** stores the roles, models, limits and review settings in the local profile, not the brief. Retrieve them in **My teams**.
-- **Organization** is an illustrated map of nine project roles. Try **Audit websites** and select a role to see what it does. Viewing the map doesn't install agents or run tasks. The eight Team roles analyze text; they don't edit your folders or publish changes.
+<a id="ac-03"></a>
 
-## 6. Projects: carry a decision into your next brief
+## 03. Installation and startup
 
-1. Create or open a project. Save two separate entries: **Knowledge** → “Capacity: ten sessions” and **Next step** → “Check the calendar to confirm availability.” The source is an optional text reference.
-2. If you choose **Decision**, the proposal stays pending. Use **Approve decision → Confirm approval** before you can select it. Restore an archived entry first if you need it.
-3. Select the active entries you need and choose **Prepare context**. Review the text. You can **Copy**, **Download .md** or **Add to brief**. The last option takes your selection into Team without starting a session.
-4. Check that the brief is for the same project and doesn't repeat information. If the panel rejects a selection because of a different name, duplicate text or length, review the existing brief before adding more.
+Free edition 1.2.0 runs on Windows x64. It uses a dedicated Microsoft Edge profile and a local server. Python is bundled, but a Codex client, account and credits are not included.
 
-Other conversations don't automatically receive your notes. To resume work in a different chat, share just the excerpt you've reviewed.
+### 03.1 Windows download
 
-## 7. Run the team and retrieve reports
+On the GitHub release page, download Agent-Control-Windows-x64-v1.2.0.zip. The automatic “Source code” archives do not include the executable. The footer link opens the project release page.
 
-Plan confirmations are single-use and expire after five minutes. Review the run again if the confirmation expires. If the connection dropped while confirming, check **Activity** first to avoid starting a second batch by mistake.
+### 03.2 File verification
 
-This step is optional. You need a compatible local client (`codex.exe` on your `PATH` or in your local Codex installation), a signed-in session, an internet connection and available quota. Reopen Agent Control after setting up the client.
+In PowerShell, use Get-FileHash on the ZIP with the SHA256 algorithm. Compare all 64 characters of the result with the ZIP entry in SHA256SUMS.txt. If they differ, do not run the file. The executable is unsigned.
 
-| Team control | What it limits |
-| --- | --- |
-| **Parallel sessions** | From 1 to 8 at a time, never more than the number of specialists you selected. |
-| **Cross-review** | Adds a final session if all specialist reports are ready and the budget allows it. |
-| **Models and budget → Session limit** | From 1 to 9 overall, including the review. Choose an available model per role or leave selection on automatic. |
-| **Token threshold** | Stops new sessions from starting once reported usage reaches the threshold. Active sessions can exceed it. With a threshold set, missing usage data may cause pending sessions to be skipped. |
+### 03.3 Extraction and launch
 
-With three specialists, cross-review and two parallel sessions, the plan calls for **four sessions in total**, not four at once.
+Select **Extract all** and choose a new folder. Read README.txt and the notices in Licencias. Keep Agent Control.exe alongside _internal and Licencias. Double-click the executable. The panel listens on 127.0.0.1:8792.
 
-1. Select **Review run** and check the project, text, roles and budget. If all you wanted was a preview, close the dialog.
-2. **Start team** confirms sending the project name and the text you provided to Codex. The review also receives the reports. Sessions can use your quota.
-3. In **Activity**, check results from this panel's latest run. To interrupt it, select **Stop → Stop now**. This stops active and queued tasks but doesn't undo usage already incurred.
-4. Choose **Download report** before closing the panel or starting another run. Open the Markdown file and distinguish complete reports from skipped or failed ones. If a result is missing, check why before submitting the brief again.
+### 03.4 Language and navigation
 
-## 8. Settings: compare, save and undo
+Select **ES** or **EN** before typing. Switching languages reloads the window and can discard unsaved text. The top tabs switch sections. **How it works** opens general help.
 
-**The subagent limit per conversation is separate from the Team session count.** The lead agent doesn't count towards this limit. A limit of 8 means up to 8 subagents. Codex can use fewer, and your quota stays the same. Existing chats may retain a different limit.
+### 03.5 Updating
 
-1. Open **Settings** and check the saved value. To try a change, pick a different limit. Shortcuts prepare a draft. **Auto** leaves the choice to the client; **Base** proposes 4. A high setting can increase memory and quota usage.
-2. Select **Preview changes** and compare the old and proposed values. Check for additional model or context edits. To leave without applying anything, close the preview and select **Discard**.
-3. Only confirm **Save to Codex** if you intend to change the shared Codex configuration for your Windows account. This can affect other projects.
-4. **Verify in Codex** checks what the local client reads in an empty folder without starting a conversation. It doesn't prove what an existing chat uses. If necessary, restart Codex and check a new session.
-5. To revert the last compatible save, discard pending edits and select **Undo save → Restore settings**. If the configuration or catalog has changed, the restore may be canceled. Choose **Reload** and review the current state. Don't overwrite other changes blindly.
+Close the previous version before starting the new one. Version 1.2 uses the same data locations and port as 1.1. Version 1.0 stores its data separately; export any required notes from that installation.
 
-**Two different controls in Monitor → Manual limit.** **Simulate 16 → 4** only changes the example number. To change the actual limit, check for unfinished work first and resolve any draft in Settings. If the saved value isn't 4 and the reading allows changes, select **Review return to 4 → Save limit only**. This doesn't change the context window or Team sessions. You can undo it in Settings.
+> **Run requirement.** To start Team sessions, install a compatible Codex client, sign in and check connectivity and available quota.
 
-**Models and context.** The window is context capacity, not a token allowance. A global window must be compatible with the models and can prevent editing individual windows. Changing the name or window doesn't unlock a model. With a custom catalog, **Sync cache** lets you review changes in the local cache. **Restore catalog** is not the same as undoing your last save. Check the preview before confirming.
 
-## 9. Where your data goes
+<a id="ac-04"></a>
 
-| Data | Location or scope |
-| --- | --- |
-| Projects and notes | `%LOCALAPPDATA%\SkillIssueAgentControl\Free\projects.sqlite3`, with no app-level encryption. Archiving doesn't delete the data. |
-| Teams, shortcuts and language | The panel's Edge profile at `%LOCALAPPDATA%\SkillIssueAgentControl\Free\Window`. |
-| Configuration and undo | By default, `%USERPROFILE%\.codex\config.toml` and `%USERPROFILE%\.codex\agent-control-free`. If you use `CODEX_HOME`, look for both there. |
-| Context and Monitor logs | Analyzed locally. Opening them doesn't attach them to a brief, save them in Projects or send them to the model. |
-| Downloads and clipboard | Exported text, notes and reports are separate copies. Clearing a reading doesn't remove them. |
+## 04. Team and Organization
 
-Leave credentials and personal information out of names, notes and tasks. A log can contain private conversations even if you see only metrics on screen. Don't paste it into Team or attach it to an issue.
+Team prepares the text you provide for analysis. Each specialist works in a separate Codex session. Organization maps roles and working relationships. Opening the map does not create or install agents.
 
-## 10. Troubleshooting
+### 04.1 Project and brief
 
-| Symptom | What to try |
-| --- | --- |
-| A file is missing or the window won't open | Extract the whole ZIP to a new folder. Check Microsoft Edge and whether another instance of Agent Control is already using port 8792. |
-| Branches, model or compactions are missing | Try the demo. Check the date and main log. The sample may be partial or lack the signals you need. |
-| A file isn't updating | Make the view visible, wait 15 seconds and select the file again if it moved. A one-time reading doesn't update on its own. |
-| You can't start a run or a model is missing | Check the client, sign-in and quota. Open the Codex model list to refresh the cache and reopen the panel. You can still use **View prompt**. |
-| The review is missing | Check whether every specialist finished, the threshold was reached or usage data is missing. Export what you have before retrying. |
-| You can't undo a change | Discard unsaved edits, reload settings and check that you're using the same profile and Codex folder. Only a compatible state can be restored. |
+**Project** is an optional label of up to 120 characters, not a folder. **Goal and context** contains the required result, facts and constraints. This field accepts 8,000 characters including any inserted text.
 
-If you need to [report an issue on GitHub](https://github.com/SKILLISSUECODE/agent-control/issues), include your Windows version, Agent Control 1.2.0, interface language, steps, expected result and actual result. Try reproducing it with the fictional demo. Leave out logs, configuration files and screenshots with private data.
+### 04.2 Prompt and files
+
+A prompt is the instruction sent to the model. **Add text** inserts the contents of a TXT, Markdown, CSV or JSON file up to 32,000 bytes. **View prompt** lets you inspect, copy or download the text without running it.
+
+### 04.3 Specialists and selection
+
+Choose from Strategy, Web, Design, Sales, Automation, Community, Quality and Content. Presets group roles. **Suggest** uses keywords in the brief without calling an AI model.
+
+### 04.4 Save team and My teams
+
+**Save team** stores roles, models and limits in the local browser, not the brief itself. Assign a name of up to 60 characters. **My teams** lets you retrieve or delete saved selections.
+
+### 04.5 Organization
+
+The map groups nine roles under Development, Business and Audit. Select a role to read its responsibilities. Filters highlight relationships without changing the selected team.
+
+> **What the controls do.** Viewing a prompt does not send the text. **Review run** opens a confirmation. Only **Start team** starts the sessions.
+
+
+<a id="ac-05"></a>
+
+## 05. Projects and notes
+
+A project is a local collection of entries that can be selected to prepare context for another brief. Saving a note does not add it to Codex chats.
+
+### 05.1 Create, open and refresh
+
+Enter a unique name of up to 120 characters in **New project** and select **Create**. **Open project** changes the active project. **Refresh** reloads saved data and clears the entry selection.
+
+### 05.2 Entry types
+
+**Knowledge** stores reference information. **Evidence** records a check or source. **Next step** describes outstanding work. **Decision** records a proposal that needs approval before use.
+
+### 05.3 Saving and approval
+
+Text accepts 4,000 characters and the optional source 240. Select **Save entry** or, for a decision, **Save proposal**. Select **Approve decision** and then **Confirm approval** to make the decision selectable.
+
+### 05.4 Prepare context
+
+Select only current entries and choose **Prepare context**. Review the result. **Copy** sends it to the clipboard. **Download .md** creates a Markdown file. **Add to brief** transfers it to Team without starting sessions.
+
+### 05.5 Archiving and recovery
+
+**Archive** removes an entry from the active set without deleting it. Open **Archived** and select **Restore** to use it again. The limit of 250 entries per project includes archived entries.
+
+> **Export scope.** A Markdown file contains the selected text. It is not a database backup and does not restore projects from another installation.
+
+
+<a id="ac-06"></a>
+
+## 06. Context and tokens
+
+Context is the information the model receives to generate a response. The context window limits how many tokens the input and response can use together. The client may reserve part of that capacity for output.
+
+### 06.1 Token
+
+A unit of text or data processed by a model. It may represent a word, part of a word or punctuation. Character length alone does not determine the exact token count.
+
+### 06.2 Input, cache and output
+
+Input is the information sent in a request. Cached tokens are the portion of input that was reused. They are already included in total input. Output counts the tokens generated in response to that request.
+
+### 06.3 Open JSONL
+
+The **Context** tab reads a local file with one JSON record per line. Select **Open JSONL** and choose the file. The reader inspects up to the last 16 MiB. This selection is independent of Monitor.
+
+### 06.4 Latest input and headroom
+
+Compare the latest recorded input with the window reported in the file. The percentage uses that window as its reference. Headroom is a theoretical difference, not remaining account quota.
+
+### 06.5 History and compactions
+
+Compaction reduces context to continue working. The reader retains up to 64 inputs and 100 compaction markers. The chart plots up to 12 inputs. Select a marker to compare readings on either side.
+
+> **Independent windows.** A branch may compact its context at a different time from the lead agent. Their capacities do not combine into one window.
+
+
+<a id="ac-07"></a>
+
+## 07. Events and hooks
+
+An event is a signal recorded at a stage of work. A hook is an action configured to respond to an event. Agent Control compares declarations and signals; it does not install or run the hooks.
+
+### 07.1 Check hooks.json
+
+In **Context**, open the JSONL first. Then select **Check hooks.json** and choose the configuration file, up to 512 KiB. Select the configuration again after replacing the log.
+
+### 07.2 Declared, records and last signal
+
+**Declared** means a definition was found in the selected file. **Records** counts recognized signals. **Last signal** is the most recent available time. A dash indicates missing information.
+
+### 07.3 Session and submission
+
+**SessionStart** marks a session start or supported resumption. **UserPromptSubmit** corresponds to a submitted instruction. **Stop** signals the end of a response and **Interrupt** an interruption.
+
+### 07.4 Model and tools
+
+**PreModelRequest** and **PostModelRequest** correspond to the periods before and after a model request. **PreToolUse** and **PostToolUse** correspond to the use of a tool.
+
+### 07.5 Branches and compaction
+
+**SubagentStart** and **SubagentStop** identify the start and stop signal of a branch. **PreCompact** and **PostCompact** delimit compaction when both signals are available.
+
+> **Declaration and execution.** A declaration does not prove permission or execution. A later signal does not certify that the result was correct.
+
+
+<a id="ac-08"></a>
+
+## 08. Monitor: reading logs
+
+Monitor has six views. Workload, Continuity and Model & usage share the selected logs. PC & storage shows Windows resource usage, Manual limit reads the profile and Simulator calculates a separate schedule.
+
+### 08.1 Open logs
+
+Select one main JSONL and up to 64 branch logs in the same operation. Find them under %USERPROFILE%\.codex\sessions or the sessions folder in CODEX_HOME. Files are organized by date.
+
+### 08.2 Session identification
+
+The session_meta header identifies the thread. The reader checks its relationship to the main turn. When selecting files, include the logs for intermediate branches too. Logs without a verified relationship are not attributed to the group.
+
+### 08.3 Partial reading
+
+Workload and Model & usage inspect up to the last 16 MiB and 12,000 lines of the main log; each child is limited to 512 KiB and 4,096 lines. Records are limited to 256 KiB per line. A signal may fall outside the reading.
+
+### 08.4 Monitor file and stop monitoring
+
+Where supported, select one main log to read it every 15 seconds while the view is visible. Switching views stops monitoring. **Stop monitoring** preserves the last reading without interrupting Codex.
+
+### 08.5 Clear and recording mode
+
+**Clear** or leaving Monitor removes the log reading from the tab, not from disk. **Recording mode** hides selected Monitor fields. It does not record video or protect other windows or the file picker.
+
+> **View guide.** This button opens instructions for the selected view. It does not change settings or start AI sessions.
+
+
+<a id="ac-09"></a>
+
+## 09. Workload
+
+A branch represents work delegated to a subagent. Workload reconstructs observed activity from signals in the latest identifiable turn in the selected logs.
+
+### 09.1 Lead agent and observed branches
+
+The main row identifies the coordinating agent. Each child row shows the latest identified task in that branch. The branch count records what was found, not how many tasks ran simultaneously.
+
+### 09.2 Working and waiting
+
+**Working** indicates a recent work signal. **Waiting** indicates a recorded wait. Both states require a signal within 120 seconds of the reading. They do not prove continuous model activity.
+
+### 09.3 Finished, interrupted and unconfirmed
+
+**Finished** means an end event was found. **Interrupted** identifies a recorded cancellation or failure. **Unconfirmed** means there is not enough recent or reliable information to determine the state.
+
+### 09.4 Timeline and inspector
+
+Select a row to inspect the delegating agent, start, last signal and recorded end. The inspector identifies a branch being waited on only when the log contains an explicit, valid reference.
+
+### 09.5 Peak overlap and reference limit
+
+Peak overlap is the largest number of concurrent child tasks in the observed interval. The limit is a capacity setting. A peak may have been recorded under a previous configuration.
+
+> **Interpretation.** The peak excludes the lead agent and does not prove simultaneous inferences. Runs started from Team are tracked in Activity.
+
+
+<a id="ac-10"></a>
+
+## 10. Continuity
+
+Compaction reduces the context the system needs to retain to continue working. It may preserve a summary and recent information. It does not mean the chat was deleted or a different task started.
+
+**Prior input → Compaction → Next input → Continuation**
+
+### 10.1 Transition selector
+
+Select a marker in the main log. The reader requires an explicit compaction signal. A lower token count alone is not treated as a transition.
+
+### 10.2 Before and after
+
+**Before** is the last input recorded before the marker. **After** is the first distinct reading that follows it. The bars use the larger available input as their scale.
+
+### 10.3 Estimate and change
+
+The estimate is an intermediate value, not the measured input after compaction. Change equals the later input minus the earlier input. If either measurement is missing, the difference is unavailable.
+
+### 10.4 Context loss
+
+Context loss occurs when needed information is no longer available or is used incorrectly as work continues. To check for it, compare the current instruction, corrections and work state with the delivered result.
+
+> **Measurement limit.** The change in tokens does not measure loss of meaning, summary length or money saved.
+
+
+<a id="ac-11"></a>
+
+## 11. Model & usage
+
+This view separates local configuration from data in the log. Profile, thread and request information may refer to different points in time.
+
+### 11.1 Saved profile
+
+Shows model, context window, effort and service speed when available in local settings. Effort is the requested reasoning level. Speed is a separate service setting.
+
+### 11.2 Thread and turn
+
+The thread is the conversation. A turn is the work associated with one request. Compare thread settings with the latest turn context. A difference in effort does not prove a model change.
+
+### 11.3 Request and server
+
+The request shows the model identifier recorded by the client. The Free reader cannot certify which model the server ran or rule out a reroute. Response speed does not identify a model.
+
+### 11.4 Request tokens
+
+Read total input, the cached portion and output. Adding input and output does not require adding cached tokens again. A thread counter without a matching request may repeat a previous reading.
+
+### 11.5 Timing and capacity
+
+Latency refers to an individual request. Turn duration covers the recorded work as a whole. Time to first token measures the initial wait. The observed window is capacity, not cumulative usage.
+
+> **Quota and billing.** The Free edition does not confirm the account balance or billed amount. A missing reading does not mean the quota has run out.
+
+
+<a id="ac-12"></a>
+
+## 12. PC & storage
+
+This view takes actual Windows measurements. They describe the entire computer, not one agent, conversation or process.
+
+### 12.1 Free space and chart
+
+Select a fixed drive. The chart shows its available space readings and the interval's extremes. Each point represents a measurement. Spacing between points does not represent elapsed time.
+
+### 12.2 CPU, RAM and paging
+
+CPU shows average processor use between readings. Available RAM is physical memory Windows can allocate. Paging distinguishes space in use from disk space allocated for that purpose.
+
+### 12.3 Compare a batch
+
+Select **Mark start**. Wait at least two seconds and select **Refresh**. After the second reading, select **Mark end**. The start and end buttons pin the latest available sample; they do not force a new measurement.
+
+### 12.4 Interval and history
+
+**Start** and **End** select two samples. **Latest pair** restores the most recent pair. **Every 15 s** starts or stops sampling while the view is visible. The server keeps up to 48 readings in memory.
+
+### 12.5 Size by source
+
+Logical size is file length. Allocated size is space reserved on disk. The panel checks metadata for its local data, Codex indexes and interface files without traversing subfolders.
+
+> **Scope.** Up to 96 entries and 32 direct files per source are inspected. A change does not identify its cause. No files are deleted.
+
+
+<a id="ac-13"></a>
+
+## 13. Manual limit
+
+Concurrency is the number of tasks that can be in progress at once. The subagent limit sets a maximum per conversation. The lead agent is counted separately.
+
+### 13.1 Saved and base setting
+
+**Saved** is the limit written to the configuration. **Auto** leaves the choice to the client. The Agent Control base setting is four subagents. A dash means no numeric reading was available.
+
+### 13.2 Global window
+
+Shows the globally configured context capacity. Increasing the number of subagents does not extend the lead agent's window. The limit does not require all available slots to be used.
+
+### 13.3 Verify in Codex
+
+Request a fresh reading from the local client and compare it with the saved value. Verification does not start a conversation or establish which limit an already open thread retained.
+
+### 13.4 Review return to 4
+
+When the limit differs from four and is editable, resolve any pending drafts. Select **Review return to 4**. Check the difference and confirm with **Save limit only** to apply it to your Windows profile.
+
+### 13.5 Other limits and undo
+
+**Open Settings** lets you choose another capacity or undo the last compatible save. Simulation controls do not write to the configuration. Quota resets do not change the limit.
+
+> **Effect of saving.** Returning to four does not change the model, hooks, context or Team. It does not cancel tasks. Review pending work before saving.
+
+
+<a id="ac-14"></a>
+
+## 14. Simulator
+
+The simulator schedules tasks with predefined durations and dependencies. It runs locally. It does not start sessions, use quota or measure actual Codex speed.
+
+### 14.1 Workload and simulated limit
+
+**Workload** selects the task set. **Simulated limit** sets the number of available slots. The selector offers even numbers from 2 to 64, with shortcuts to 4, 8 and 16. It does not change the saved limit.
+
+### 14.2 Work minute
+
+Move the time slider to inspect each task. **Start** displays the beginning of the plan. **Go to peak** moves to the first point of maximum activity. **End** shows the completed plan.
+
+### 14.3 Task states
+
+**Running** means a task occupies a slot. **Queued** means it is ready but no slot is free. An unmet dependency prevents a task from starting even when slots are available. **Done** means its assigned duration has elapsed.
+
+### 14.4 Task inspector
+
+Select a row to inspect the owner, prerequisites, execution interval, acceptance criterion and expected evidence. The criterion defines the condition the result must satisfy.
+
+### 14.5 Total time and peak
+
+Total time runs from the start to the last delivery. Overlapping intervals are not added together. The peak is the highest number of simultaneous tasks in the plan. The table compares both measures across limits.
+
+> **Interpretation.** The calculation excludes actual latency, tool saturation and coordination costs. It does not recommend an automatic setting.
+
+
+<a id="ac-15"></a>
+
+## 15. Runs and Activity
+
+A Team run is a batch of Codex sessions that analyze the supplied text. Activity shows the status and results of the latest batch on this server.
+
+### 15.1 Parallel sessions
+
+In **Team**, choose one to eight concurrent sessions. Actual concurrency cannot exceed the number of selected specialists. When a slot becomes available, another pending session may start.
+
+### 15.2 Models and budget
+
+Select a model for each role or keep automatic assignment. **Session limit** allows one to nine sessions in total. If the plan exceeds that limit, the panel blocks both the prompt preview and the run.
+
+### 15.3 Cross-review and token threshold
+
+Cross-review adds a final session if all reports are available. With a threshold set, reaching it or missing usage data may prevent new launches. Sessions already running can exceed the threshold.
+
+### 15.4 Review run and start team
+
+Check the budget before opening the confirmation. Review the text, roles and planned sessions. **Start team** sends the project name and the brief to Codex. The review also receives the reports. Confirmation is single-use and expires after five minutes.
+
+### 15.5 Stop and download report
+
+In **Activity**, select **Stop** and confirm with **Stop now** to interrupt the batch. **Download report** saves the available text in Markdown, even if incomplete. Export it before closing or starting another run.
+
+> **Account usage.** Interrupting a run does not restore used quota. If the connection drops, check Activity before confirming another submission.
+
+
+<a id="ac-16"></a>
+
+## 16. Concurrency settings
+
+Settings lets you prepare, review and save changes to Codex configuration for your Windows account. The panel draft, the saved file and an open chat's settings can differ.
+
+### 16.1 Global configuration
+
+Inspect the saved model, subagent limit, configured context and estimated usable capacity. **Reload** reads the files again. Review pending changes before replacing your draft.
+
+### 16.2 Manual boost
+
+**Base** proposes 4 slots, **Boost +2** proposes 6 and **Boost +4** proposes 8. The list offers even numbers from 2 to 64. The manual field accepts other positive integers. Leave it blank for **Auto**. The client may allow fewer slots.
+
+### 16.3 Parallelism and context
+
+Daily, Project and Audit combine a limit and a window. **My settings** saves that pair under a local name of up to 50 characters. Selecting a shortcut prepares a draft without applying it.
+
+### 16.4 Preview and save
+
+Select **Preview changes** or press Ctrl+S and inspect every difference. **Save to Codex** applies the draft. If the review expires or the file changes, reload it and create a new preview.
+
+### 16.5 Discard and undo
+
+**Discard** drops the draft. To reverse the last compatible save, discard pending edits, select **Undo save** and confirm **Restore settings**. Restoration is canceled if the current state no longer matches.
+
+> **Scope of the change.** Saving may affect other projects. The per-conversation limit does not replace the Team session budget.
+
+
+<a id="ac-17"></a>
+
+## 17. Models and global window
+
+The catalog is the list of models known to the Codex client. The panel shows their limits and lets you prepare local settings. Service availability still depends on the account.
+
+### 17.1 Models and display name
+
+Use the search field or Ctrl+F in Settings. **Show hidden models** expands the list. Selecting a model displays its identifier and properties; it does not activate it in a chat. The display name is a label.
+
+### 17.2 Context window
+
+Context size is expressed in tokens. The suffix K denotes thousands. The maximum comes from the catalog. Usable capacity is estimated only when the catalog provides a valid percentage. Reserved capacity may vary.
+
+### 17.3 Context window for all models
+
+A global value must be compatible with all included models, including hidden ones. Individual windows cannot be edited while it is active. To edit one, remove the global limit first and review the change.
+
+### 17.4 Sync cache
+
+Compares the custom catalog against recent client data. It can add or remove models and reduce windows that exceed current maxima. Inspect the preview before confirming.
+
+### 17.5 Reset model and restore catalog
+
+**Reset model** restores the selected model's values in the draft. **Restore catalog** proposes a return to the automatic catalog. Neither action is equivalent to undoing the last save.
+
+> **Capacity and permissions.** Changing the window does not grant model access or increase quota. The panel preserves the configured compaction threshold.
+
+
+<a id="ac-18"></a>
+
+## 18. Data and troubleshooting
+
+The app stores local projects and preferences separately from Codex settings. Logs selected in Context and Monitor are not included in the Team brief.
+
+### 18.1 Projects and preferences
+
+Notes are stored without separate encryption at %LOCALAPPDATA%\SkillIssueAgentControl\Free\projects.sqlite3. The window profile is in the Window subfolder. Language, teams and shortcuts depend on that local profile.
+
+### 18.2 Configuration and rollback
+
+The default directory is %USERPROFILE%\.codex. The config.toml file holds settings and agent-control-free stores rollback data. When CODEX_HOME is set, the panel uses that location.
+
+### 18.3 Window does not open
+
+Check that the entire folder was extracted, Microsoft Edge is installed and local port 8792 is not occupied by another instance. Do not mix files from different versions.
+
+### 18.4 Missing or stale readings
+
+Check that the correct log was selected and is still available. A one-time reading does not refresh automatically. A missing marker in the inspected portion does not prove that the event never occurred.
+
+### 18.5 Run does not start
+
+Verify that codex.exe is available, you are signed in, and network access and quota are available. Check the session limit. Reopen the panel after installing the client. **View prompt** does not require running the team.
+
+> **Data protection.** Never share logs, credentials or configuration files in an issue. Report the version, section and observed failure.
